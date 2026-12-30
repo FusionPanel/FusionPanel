@@ -1,3 +1,4 @@
+import uuid
 from datetime import timedelta
 
 from django.test import TestCase
@@ -5,7 +6,7 @@ from django.test import TestCase
 from accounts.models import PanelUser
 
 from .models import GIB, Audit, Customer, Device, Plan
-from .services import first_connection
+from .services import end_session, start_session
 
 
 class CustomerTests(TestCase):
@@ -58,24 +59,24 @@ class CustomerTests(TestCase):
     def test_update(self):
         post = self.path + "update/"
         self.client.post(post, {"action": "disable"})
-        self.assertFalse(first_connection(self.device.pk, "openvpn"))
+        self.assertFalse(start_session(self.device.pk, "openvpn", uuid.uuid4()))
         self.client.post(post, {"action": "enable"})
         self.client.post(post, {"action": "extend", "days": 3})
         self.customer.refresh_from_db()
         self.assertEqual(self.customer.duration, 10)
-        self.assertFalse(first_connection(self.device.pk, "amneziawg"))
-        self.assertTrue(first_connection(self.device.pk, "openvpn"))
+        self.assertFalse(start_session(self.device.pk, "amneziawg", uuid.uuid4()))
+        self.assertTrue(start_session(self.device.pk, "openvpn", uuid.uuid4()))
         self.customer.refresh_from_db()
         self.assertEqual(self.customer.state_at(self.customer.deadline), "expired")
         self.assertEqual(self.customer.deadline, self.customer.first_use + timedelta(days=10))
         Customer.objects.update(uploaded=GIB, downloaded=GIB)
-        self.assertFalse(first_connection(self.device.pk, "openvpn"))
+        self.assertFalse(start_session(self.device.pk, "openvpn", uuid.uuid4()))
         period = self.customer.usage_period
         self.client.post(post, {"action": "reset"})
         self.customer.refresh_from_db()
         self.assertNotEqual(self.customer.usage_period, period)
         started = self.customer.first_use
-        self.assertTrue(first_connection(self.device.pk, "openvpn"))
+        self.assertTrue(start_session(self.device.pk, "openvpn", uuid.uuid4()))
         self.customer.refresh_from_db()
         self.assertEqual(self.customer.first_use, started)
         self.assertEqual(self.customer.uploaded + self.customer.downloaded, 0)
@@ -93,7 +94,7 @@ class CustomerTests(TestCase):
             404,
         )
         self.client.post(self.path + f"devices/{self.device.pk}/", {"action": "disable"})
-        self.assertFalse(first_connection(self.device.pk, "openvpn"))
+        self.assertFalse(start_session(self.device.pk, "openvpn", uuid.uuid4()))
 
     def test_reject_invalid(self):
         for extra in [
@@ -109,12 +110,11 @@ class CustomerTests(TestCase):
         self.assertEqual(Audit.objects.count(), 0)
 
     def test_counter_replay_and_reset(self):
-        import uuid
 
         from .models import Usage
         from .services import account
 
-        self.assertTrue(first_connection(self.device.pk, "openvpn"))
+        self.assertTrue(start_session(self.device.pk, "openvpn", uuid.uuid4()))
         first, second = uuid.uuid4(), uuid.uuid4()
         args = (self.device.pk, "openvpn", first)
         account(*args, 100, 200)
@@ -152,3 +152,28 @@ class CustomerTests(TestCase):
         self.assertEqual(self.client.patch(url, {"uploaded": 10}, **kwargs).status_code, 400)
         self.client.logout()
         self.assertEqual(self.client.get(url).status_code, 403)
+
+    def test_sessions(self):
+        Customer.objects.update(connections=1, trusttunnel=True)
+        second = Device.objects.create(customer=self.customer, name="Laptop")
+        one, two = uuid.uuid4(), uuid.uuid4()
+        self.assertTrue(start_session(self.device.pk, "openvpn", one))
+        self.assertTrue(start_session(self.device.pk, "openvpn", one))
+        self.assertFalse(start_session(second.pk, "trusttunnel", one))
+        self.assertFalse(start_session(second.pk, "trusttunnel", two))
+        self.assertEqual(end_session(one), 1)
+        self.assertEqual(end_session(one), 0)
+        self.assertFalse(start_session(self.device.pk, "openvpn", one))
+        self.assertTrue(start_session(second.pk, "trusttunnel", two))
+
+    def test_weekly_totals_after_reset(self):
+        from .reports import weekly
+        from .services import account
+
+        account(self.device.pk, "openvpn", uuid.uuid4(), 123, 456)
+        self.client.post(self.path + "update/", {"action": "reset"})
+        other = Customer.objects.create(username="other", openvpn=True)
+        self.assertIsNone(weekly(other))
+        self.assertEqual(weekly(self.customer)["days"][-1][1:], (123, 456))
+        self.assertContains(self.client.get(self.path), "<progress", count=14)
+        self.assertContains(self.client.get("/"), "<progress", count=14)

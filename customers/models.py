@@ -186,3 +186,16 @@ class Usage(Record):
     period = models.UUIDField(db_index=True)
     uploaded = models.PositiveBigIntegerField()
     downloaded = models.PositiveBigIntegerField()
+
+
+class Session(Record):
+    """Adapter-issued session identity, independent of traffic counter resets."""
+
+    device = models.ForeignKey(Device, on_delete=models.PROTECT)
+    protocol = models.CharField(max_length=16, choices=tuple(PROTOCOLS.items()))
+    ended_at = models.DateTimeField(null=True)
+
+    class Meta:
+        indexes = (
+            models.Index(fields=["device"], condition=Q(ended_at=None), name="open_device_sessions"),
+        )

@@ -12,6 +12,7 @@ from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 
 from customers.models import Customer, Device, Plan
+from customers.reports import weekly
 from vpn.status import SERVICES, State, snapshot
 
 from .models import PanelUser
@@ -53,6 +54,7 @@ def dashboard(request):
                 (SERVICES[key], state.value, labels[state]) for key, state in (states or {}).items()
             ],
             "customers": Customer.objects.count(),
+            "traffic": weekly(),
             "devices": Device.objects.count(),
             "plans": Plan.objects.count(),
             "operators": PanelUser.objects.filter(is_active=True, is_superuser=True).count(),

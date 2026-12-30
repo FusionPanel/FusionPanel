@@ -12,6 +12,7 @@ from accounts.views import is_operator
 
 from .forms import CustomerForm, DeviceForm, PlanForm
 from .models import Customer, Device, Plan
+from .reports import weekly
 from .services import change, save_form
 
 
@@ -58,7 +59,12 @@ def detail(request, customer, form=None, error=None):
     return render(
         request,
         "customers/detail.html",
-        {"customer": customer, "form": form or DeviceForm(), "error": error},
+        {
+            "customer": customer,
+            "traffic": weekly(customer),
+            "form": form or DeviceForm(),
+            "error": error,
+        },
     )
 
 

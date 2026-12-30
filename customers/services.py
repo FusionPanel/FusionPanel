@@ -6,7 +6,7 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from .models import PROTOCOLS, Audit, Counter, Customer, Device, Usage
+from .models import PROTOCOLS, Audit, Counter, Customer, Device, Session, Usage
 
 
 def log(actor, record, action):
@@ -46,9 +46,9 @@ def change(actor, record, action, days=None):
 
 
 @transaction.atomic
-def first_connection(device_id, protocol):
+def start_session(device_id, protocol, session_id):
     """Called only after successful authentication, never from a browser."""
-    if protocol not in PROTOCOLS:
+    if protocol not in PROTOCOLS or not isinstance(session_id, uuid.UUID):
         return False
     device = Device.objects.get(pk=device_id)
     customer = Customer.objects.select_for_update().get(pk=device.customer_id)
@@ -60,10 +60,28 @@ def first_connection(device_id, protocol):
         or customer.state_at(now) not in ("waiting", "enabled")
     ):
         return False
+    existing = Session.objects.filter(pk=session_id).first()
+    if existing:
+        return (
+            existing.device_id == device.pk
+            and existing.protocol == protocol
+            and existing.ended_at is None
+        )
+    if (
+        customer.connections
+        and Session.objects.filter(device__customer=customer, ended_at=None).count()
+        >= customer.connections
+    ):
+        return False
+    Session.objects.create(pk=session_id, device=device, protocol=protocol)
     if not customer.first_use:
         customer.first_use = now
         customer.save(update_fields=["first_use"])
     return True
+
+
+def end_session(session_id):
+    return Session.objects.filter(pk=session_id, ended_at=None).update(ended_at=timezone.now())
 
 
 @transaction.atomic

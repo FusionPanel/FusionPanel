@@ -257,3 +257,12 @@ msgstr "عملیات ناشناخته است."
 
 msgid "This name is already in use."
 msgstr "این نام قبلاً استفاده شده است."
+
+msgid "Traffic over the last 7 days"
+msgstr "ترافیک ۷ روز گذشته"
+
+msgid "Daily totals include traffic before a reset. Dates are in UTC."
+msgstr "مجموع روزانه شامل مصرف قبل از صفر کردن ترافیک نیز می‌شود. تاریخ‌ها بر اساس UTC هستند."
+
+msgid "No traffic recorded yet."
+msgstr "هنوز ترافیکی ثبت نشده است."

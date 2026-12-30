@@ -160,7 +160,15 @@ protocol and counter generation. A restarted counter must receive a fresh
 generation UUID. Duplicate readings add nothing. Decreases within the
 same generation are rejected. A quota reset preserves the last observed
 counters. Deltas are assigned to the period in which they are observed.
-Unobserved traffic before a crash may be lost. Live collection is pending.
+Unobserved traffic before a crash may be lost. Daily upload and download
+charts show seven UTC days across usage periods. Live collection is pending.
+
+The internal admission service serializes session creation per customer.
+An adapter must supply a stable session UUID after authentication and
+close it on disconnect. Retrying the same active session consumes no
+additional slot. Ended sessions cannot be reopened. Stale sessions after
+a crash require reconciliation. Adapter integration is pending, so these
+checks do not yet enforce limits on running VPN servers.
 
 ### Operator API
 

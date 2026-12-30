@@ -1,0 +1,20 @@
+{% load i18n %}
+<section>
+<h2>{% translate "Traffic over the last 7 days" %}</h2>
+{% if traffic %}
+<p class="legend"><span>{% translate "Upload" %}</span> · <span>{% translate "Download" %}</span></p>
+{% for day,up,down in traffic.days %}
+<div class="usage">
+<time dir="ltr">{{ day|date:"m-d" }}</time>
+<div>
+<progress dir="ltr" value="{{ up|stringformat:'d' }}" max="{{ traffic.peak|stringformat:'d' }}" aria-label="{% translate 'Upload' %}"></progress>
+<progress dir="ltr" value="{{ down|stringformat:'d' }}" max="{{ traffic.peak|stringformat:'d' }}" aria-label="{% translate 'Download' %}"></progress>
+</div>
+<div><bdi>{{ up|filesizeformat }}</bdi><br><bdi>{{ down|filesizeformat }}</bdi></div>
+</div>
+{% endfor %}
+<p class="hint">{% translate "Daily totals include traffic before a reset. Dates are in UTC." %}</p>
+{% else %}
+<p>{% translate "No traffic recorded yet." %}</p>
+{% endif %}
+</section>

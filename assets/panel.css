@@ -55,3 +55,8 @@ input[type=number],input[type=datetime-local],input[type=email],#id_mobile,#id_u
 summary{cursor:pointer;color:#83e4fa;margin-bottom:12px}
 dd,bdi{overflow-wrap:anywhere}
 @media(max-width:520px){dl:not(.services){grid-template-columns:1fr;gap:4px}dl:not(.services) dd{justify-self:start;margin-bottom:12px}.tabs{gap:16px}}
+.usage{display:grid;grid-template-columns:auto minmax(50px,1fr) auto;gap:14px;align-items:center;margin:14px 0;font-size:14px;font-variant-numeric:tabular-nums}
+.usage progress{width:100%;height:12px;display:block;margin:9px 0;accent-color:#57d9ef}
+.usage progress+progress{accent-color:#cd99ff}
+.legend span:first-child{color:#57d9ef}
+.legend span:last-child{color:#cd99ff}
