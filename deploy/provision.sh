@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 revision=${1:?Missing Git revision}
+channel=${2:?Missing release channel}
+[[ $channel == stable || $channel == development ]]
 [[ $revision =~ ^[0-9a-f]{40}$ && $EUID == 0 ]]
 source_dir=$(cd "$(dirname "$0")/.." && pwd)
 umask 022
@@ -83,6 +85,7 @@ if [[ $previous != "$release" ]] || ! systemctl is-active --quiet fusionpanel; t
 fi
 for _ in {1..20}; do
     if [[ $(curl -s --max-time 2 --unix-socket /run/fusionpanel/web.sock -o /dev/null -w '%{http_code}' http://localhost/api/v1/) == 403 ]]; then
+        echo "$channel" > /etc/fusionpanel/channel
         echo "Verified FusionPanel $revision (anonymous API access denied)."
         exit 0
     fi

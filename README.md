@@ -3,7 +3,19 @@
 Development foundation for the [approved specification](FusionPanel-SPEC.md).
 No production deployment or VPN control is enabled.
 
-## Install and update
+## Public installation (planned)
+
+After the repository is public and a stable release is published, the
+English bootstrap will use the latest stable release by default.
+
+```sh
+curl -fsSLo install.sh https://raw.githubusercontent.com/FusionPanel/FusionPanel/main/install.sh && sudo bash install.sh
+```
+
+Stable installation is unavailable until that release exists. Browser
+setup, automatic firewall management and protocol selection are pending.
+
+## Development installation and updates
 
 This early Ubuntu 26.04 installer targets a fresh system with Git, sudo,
 systemd and internet access. Review the code at the revision you intend

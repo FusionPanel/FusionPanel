@@ -120,3 +120,18 @@ Read this specification fully. The user has approved starting implementation and
 - OpenVPN management interface: https://openvpn.net/community-docs/management-interface/
 - Django: https://docs.djangoproject.com/
 - DRF: https://www.django-rest-framework.org/
+
+## 11. Approved operator experience
+
+Provide a single README command to download and run an English installer.
+Default to stable GitHub releases and persist the channel. Use pushed main
+for development. Operators select VPN protocols and can add more later.
+Support optional panel and TrustTunnel domains subject to verified TLS
+support. Keep the browser interface bilingual.
+
+After setup, operators manage the installation from their browser. The
+installer and panel automatically reconcile only the required firewall,
+forwarding and NAT rules. Preserve SSH and unrelated policy, isolate
+clients, validate changes and recover safely. Never require operators
+to choose a firewall backend or edit network rules. Report conflicts
+in plain language. Opening a service requires a verified safe policy.
