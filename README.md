@@ -3,7 +3,7 @@
 # FusionPanel
 
 Development foundation for the [approved specification](FusionPanel-SPEC.md).
-No production deployment or VPN control is enabled.
+Development preview. VPN services can be installed, but customer access is disabled.
 
 ## Install from GitHub
 
@@ -14,52 +14,71 @@ public access to the repository and replaces any existing install.sh there.
 curl -fsSLo install.sh https://raw.githubusercontent.com/FusionPanel/FusionPanel/main/install.sh && sudo bash install.sh
 ```
 
-The installer defaults to the latest stable release. Until the first stable
-release is published, answer y to install the development build from main.
-Updates keep the selected channel. No local checkout or Git client is needed.
-Run `fusionpanel` after installation to see your URL and service status.
+The command downloads the manager into a temporary directory and opens
+the menu. It prefers a stable GitHub release. Before the first release it
+offers the development build. No email, Git checkout or GitHub login is required.
+
+## First run
+
+1. Choose **2** to check the host, or **1** to install the panel. **0** exits.
+2. Enter a domain that points here, or leave it blank to use the server's
+   outbound IPv4 address. On a server behind NAT this address might be private.
+3. Choose the HTTPS port (443 by default), enter the administrator username,
+   and enter the password twice. Passwords are hidden.
+4. Review the summary. Choose **1** to continue, **2** to edit or **0** to cancel.
+5. Open the printed URL. With a domain, the installer uses Let's Encrypt.
+   IP mode uses a self-signed certificate. Compare its SHA-256 fingerprint
+   in your browser with the one printed in the trusted SSH session before
+   entering credentials. Do not proceed if the fingerprints differ.
+6. Press Enter to return to management. The web panel runs with no VPN
+   protocols installed. Add each service separately.
+
+Ensure port 80 and your selected HTTPS port are reachable. The installer
+preserves SSH, handles active UFW for the panel and stops for an unfamiliar
+nftables policy. Provider firewall settings remain outside FusionPanel.
+The domain certificate uses Certbot's webroot challenge and renewal timer.
+IP certificates can be reissued near expiration through repair.
+
+## Existing installation
+
+Run the same GitHub command and choose **4** to upgrade. Running the
+command alone does not update the service. After the first upgrade,
+`fusionpanel` opens the management menu, `fusionpanel status` shows
+status and `fusionpanel password` changes a password. Settings include
+address, port, certificate and release channel. Select **8** to back up
+the database and panel settings or restore the database. Restore retains
+current settings and first makes another backup. Uninstall requires
+explicit confirmation and leaves backups, PostgreSQL data, certificates
+and shared packages in place. Protect /var/backups/fusionpanel and copy
+backups off-host. Detailed logs are under /var/log/fusionpanel.
+
+## VPN setup preview
+
+The first three entries switch from Install to Manage independently.
+OpenVPN supports UDP, TCP or both with separate subnets and ports.
+AmneziaWG includes MTU and obfuscation settings. The DNS list gives each
+profile's purpose and paired resolvers, plus a custom option. TrustTunnel
+offers an optional hostname, a shared TCP/UDP port and certificate choices.
+
+These are service installation and configuration tools. No customer VPN
+login is enabled in this build. AmneziaWG starts without peers, OpenVPN
+rejects password verification and TrustTunnel denies all clients. Customer
+enrollment, live accounting, VPN forwarding, NAT and client isolation
+require the protocol integration milestones. Do not use this build to sell
+accounts. VPN profiles currently use IPv4. The panel does not install VPN
+firewall exceptions ahead of access enforcement.
+
+Target Ubuntu 26.04 x86_64 with systemd and sudo. AmneziaWG installs pinned
+Ubuntu packages from the Amnezia PPA and needs a working DKMS build and
+module loading. TrustTunnel uses checksum-verified upstream v1.3.1 Linux
+binaries. OpenVPN uses Ubuntu packages. Updates use the supported builds
+in the active manager. Service changes can interrupt connections. This is
+an early preview without two-factor authentication.
 
 ## Development installation and updates
 
-This early Ubuntu 26.04 installer targets a fresh system with Git, sudo,
-systemd and internet access. Review the code at the revision you intend
-to deploy. Clone the trusted repository as a regular sudo user, enter the
-checkout and run the following for both first install and updates.
-
-```sh
-git pull --ff-only origin main
-./install.sh
-fusionpanel
-```
-
-Run the installer from an interactive terminal. For this preview, use a
-public DNS name pointing to the server. Enter the domain without a scheme or
-port and optionally supply a certificate contact email. Choose the first
-administrator username and password before confirming the Let's Encrypt
-agreement and setup. Password entry is hidden. Updates reuse the saved
-domain and active administrator. Detailed installation output is kept
-under /var/log/fusionpanel with root-only access. The panel requires HTTPS and no default login exists.
-
-Open the printed HTTPS URL. Sign in to review the database connection,
-administrator count and running revision. Use **فارسی** to switch languages.
-The terminal command `fusionpanel` opens the menu and requests sudo if needed.
-Use `fusionpanel status` for a summary or `fusionpanel password` to reset
-a password interactively. No passwords belong in command arguments.
-
-Nginx proxies to the private Gunicorn socket. Certbot uses the HTTP webroot
-challenge, a renewal timer and an Nginx reload hook. Ports 80 and 443 must
-be reachable from the internet. Check any provider firewall and all DNS
-records if issuance fails. Active UFW receives TCP rules for those ports.
-An empty ruleset needs no change. An unfamiliar nftables policy or a port
-conflict stops setup for review. SSH rules are left alone. A failed HTTPS
-setup can leave the application installed. Correct the problem and rerun
-the installer. Certificate issuance and the final local HTTPS check must
-both succeed before the installer reports browser access.
-
-Use a fresh host or an existing FusionPanel installation. Reserve the
-fusionpanel system account, database, role and certificate name for this
-application. Protocol selection, domainless setup and two-factor login
-are pending. This development build is for testing.
+For a trusted development checkout use `git pull --ff-only origin main`
+followed by `./install.sh`. Select the desired action in the menu.
 
 Make all changes in source, commit and push to origin/main, then run
 ./install.sh and verify the installed service. The installer fetches
@@ -82,8 +101,8 @@ Test restores on an isolated host before production use.
 
 ## Source checks
 
-Run `bash tests/installer.sh` to test deployment selection with a simulated
-sudo command. The following optional unit tests use a separate disposable
+Run `for t in tests/*.sh; do bash "$t" || exit; done` and
+`python3 -m unittest discover -s tests` for isolated installer checks. The following optional unit tests use a separate disposable
 database. Never grant database creation privileges to the installed role.
 
 Use an unprivileged account, Python 3.14 with venv, and a disposable

@@ -40,7 +40,7 @@ Default service bindings (VPN ports configurable):
 
 | Service | Transport | Default port |
 |---|---|---:|
-| FusionPanel HTTPS | TCP | 443 |
+| FusionPanel HTTPS | TCP | 443 (configurable) |
 | HTTP redirect and ACME HTTP validation | TCP | 80 |
 | TrustTunnel | TCP/UDP | 4443 |
 | AmneziaWG | UDP | 51820 |
@@ -135,3 +135,45 @@ forwarding and NAT rules. Preserve SSH and unrelated policy, isolate
 clients, validate changes and recover safely. Never require operators
 to choose a firewall backend or edit network rules. Report conflicts
 in plain language. Opening a service requires a verified safe policy.
+
+## 12. Approved installation and terminal workflow
+
+- The GitHub command in the README and the installed `fusionpanel` command
+  open the same English installation manager. Downloading the manager is
+  allowed before selection. Do not install packages, change network policy
+  or ask configuration questions on launch.
+- Show the colored FusionPanel wordmark, concise OS, CPU, memory, storage,
+  network and virtualization information, install state and release.
+  On a fresh host offer 1 Install FusionPanel, 2 Check system requirements,
+  0 Exit. Keep checks read-only. Support narrow SSH terminals and NO_COLOR.
+- Ask for an optional panel domain (no hostname default), configurable
+  HTTPS port (443 by default) and administrator username and hidden password
+  with confirmation. No email for installation, certificates or the first
+  administrator. Keep optional customer contact details separate. Use
+  Let's Encrypt for public DNS and a verifiable certificate for IP access.
+  Review, edit or cancel before applying. Preserve settings across upgrades.
+- Show operator-facing progress and elapsed time. Keep command output in
+  protected logs. Report failures honestly. Start and verify the panel with
+  zero VPN services, show the URL and return to management.
+- Entries 1, 2 and 3 read Install AmneziaWG, Install OpenVPN and Install
+  TrustTunnel, changing individually to Manage after installation. Install
+  one protocol at a time. Support update, restart, panel settings, password
+  reset, backup and restore, diagnostics and confirmed uninstall. Retain
+  unrelated services, SSH and data. Confirm disruptive operations.
+- Each service has its own review/edit/cancel wizard. AmneziaWG has UDP
+  port, subnet, MTU, DNS and automatic or custom obfuscation. OpenVPN asks
+  for UDP, TCP or both, then independent ports and non-overlapping subnets
+  for the selected transports only. Both may use 1194. Suggest available
+  private subnets, starting with 10.7.0.0/24, 10.8.0.0/24 and 10.9.0.0/24
+  respectively. Reject listener and route conflicts. TrustTunnel has a
+  separate optional domain, TCP/UDP port and appropriate certificate choices.
+- Use a shared DNS catalog. Show purpose and the matching address pair for
+  Cloudflare standard (default), security and family, Google Public DNS,
+  Quad9 secure and unfiltered with and without ECS, AdGuard default, family
+  and unfiltered, and OpenDNS standard and FamilyShield. Explain ECS privacy.
+  Offer custom primary and optional secondary. Preserve the selected profile
+  per protocol and include its purpose and addresses in review. Include
+  corresponding IPv6 addresses when IPv6 is enabled and supported.
+- Installed service health and customer access are distinct. Keep access
+  closed until the protocol's account, authorization and isolation controls
+  are available and tested under the roadmap. Do not install sample accounts.
