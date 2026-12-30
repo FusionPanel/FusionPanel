@@ -18,6 +18,14 @@ Phase 1 is a single managed VPN server, with administrators, customers, reusable
 - Use supported dependency versions verified against installed Ubuntu/Python and upstream documentation, pinned reproducibly. Use Git from the beginning. Keep secrets out of Git, logs, shell histories, and plaintext publicly accessible files; provide an environment example without secrets. Preserve operator-defined configuration across future upgrades.
 - Public installer is a planned deliverable: prepare an idempotent install/upgrade workflow with safe defaults and documented backups/rollback; do not assume an operator will be the developer. Avoid needless infrastructure and complexity.
 
+### Required deployment workflow
+
+Maintain install.sh in Git from the first installation. For every change,
+including bug fixes, edit the source checkout, commit and push to the remote,
+then run the installer again and verify the installed application. Keep the
+running installation separate from source. Apply the same workflow on the
+development server as on an operator’s server.
+
 ## 3. User interface and localization
 
 - Completely bilingual English (`en`, LTR) and Persian (`fa`, RTL); use Django internationalization for all labels, messages, validation errors, and customer-facing strings.

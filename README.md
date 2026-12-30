@@ -3,7 +3,52 @@
 Development foundation for the [approved specification](FusionPanel-SPEC.md).
 No production deployment or VPN control is enabled.
 
-## Local development
+## Install and update
+
+This early Ubuntu 26.04 installer targets a fresh system with Git, sudo,
+systemd and internet access. Review the code at the revision you intend
+to deploy. Clone the trusted repository as a regular sudo user, enter the
+checkout and run the following for both first install and updates.
+
+```sh
+git pull --ff-only origin main
+./install.sh
+sudo systemctl status fusionpanel --no-pager
+sudo readlink /opt/fusionpanel/current
+sudo curl -i --unix-socket /run/fusionpanel/web.sock http://localhost/api/v1/
+```
+
+Expect HTTP 403 for anonymous access. Gunicorn listens on a private socket.
+There is no public website, TLS setup or VPN installation yet. The installer
+uses Ubuntu packages, local PostgreSQL with peer authentication and a
+dedicated unprivileged fusionpanel account. Reserve that account, role,
+database and service name for this application. Use a fresh host without
+an existing PostgreSQL cluster. No firewall or SSH changes are required.
+
+Make all changes in source, commit and push to origin/main, then run
+./install.sh and verify the installed service. The installer fetches
+main and refuses dirty or divergent checkouts. It deploys a Git archive
+under /opt/fusionpanel/releases by commit ID. Ignored files stay local.
+Repeat runs check migrations and service health. Restart the service
+explicitly after changing /etc/fusionpanel/panel.env. Keep this root-only
+file and the database backed up together. The current installer expects
+the default local database named fusionpanel.
+
+Before migrations the installer saves a PostgreSQL custom dump and
+configuration under /var/backups/fusionpanel. Protect and copy backups
+off-host. Monitor disk usage since old releases and dumps are retained.
+If the API probe fails after switching revisions, the installer attempts
+to reactivate the previous code. Database changes persist. For recovery,
+stop fusionpanel, preserve the failed database, restore the matching dump
+into an empty database with pg_restore and restore its configuration.
+Deploy a reviewed revert through main and verify the socket again.
+Test restores on an isolated host before production use.
+
+## Source checks
+
+Run `bash tests/installer.sh` to test deployment selection with a simulated
+sudo command. The following optional unit tests use a separate disposable
+database. Never grant database creation privileges to the installed role.
 
 Use an unprivileged account, Python 3.14 with venv, and a disposable
 PostgreSQL 18 instance. Use a dedicated development role with database
@@ -22,7 +67,6 @@ python manage.py migrate
 python manage.py check
 python manage.py makemigrations --check --dry-run
 python manage.py test
-python manage.py runserver 127.0.0.1:8000
 ```
 
 The generated key lasts for this shell. Keep a stable private key outside

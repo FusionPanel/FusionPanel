@@ -1,0 +1,23 @@
+[Unit]
+Description=FusionPanel web application
+After=postgresql.service
+Wants=postgresql.service
+
+[Service]
+User=fusionpanel
+Group=fusionpanel
+WorkingDirectory=/opt/fusionpanel/current
+EnvironmentFile=/etc/fusionpanel/panel.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+RuntimeDirectory=fusionpanel
+RuntimeDirectoryMode=0750
+ExecStart=/opt/fusionpanel/current/.venv/bin/gunicorn --workers 1 --bind unix:/run/fusionpanel/web.sock --umask 007 fusionpanel.wsgi:application
+Restart=on-failure
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+RestrictAddressFamilies=AF_UNIX
+
+[Install]
+WantedBy=multi-user.target
