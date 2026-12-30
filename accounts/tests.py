@@ -1,0 +1,28 @@
+from django.contrib.auth import get_user_model
+from django.test import TestCase
+from django.utils import timezone, translation
+
+from .models import PanelUser
+
+
+class FoundationTests(TestCase):
+    def test_panel_identity(self):
+        self.assertIs(get_user_model(), PanelUser)
+        user = PanelUser.objects.create_user("customer")
+        self.assertFalse(user.has_usable_password())
+        self.assertFalse(user.is_staff)
+        self.assertFalse(user.is_superuser)
+        self.assertTrue(timezone.is_aware(user.date_joined))
+
+    def test_api_requires_session(self):
+        self.assertEqual(self.client.get("/api/v1/").status_code, 403)
+        self.client.force_login(PanelUser.objects.create_user("operator"))
+        self.assertEqual(self.client.get("/api/v1/").json(), {"version": "v1"})
+        self.assertEqual(self.client.post("/api/v1/").status_code, 405)
+
+    def test_language_cookie_and_direction(self):
+        for language, rtl in [("fa", True), ("en", False)]:
+            self.client.post("/i18n/setlang/", {"language": language, "next": "/"})
+            response = self.client.get("/api/v1/")
+            self.assertEqual(response.headers["Content-Language"], language)
+            self.assertEqual(translation.get_language_bidi(), rtl)
