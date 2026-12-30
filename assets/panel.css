@@ -1,0 +1,24 @@
+@font-face{font-family:Vazirmatn;src:url(vazirmatn.woff2) format("woff2");font-display:swap}
+body{background:radial-gradient(ellipse at 50% 0,#163139,transparent 66%),#091218;color:#eef6fa;min-height:100vh;font:16px/1.55 system-ui,Vazirmatn,sans-serif}
+:lang(fa){font-family:Vazirmatn,system-ui,sans-serif}
+header,nav,strong{display:flex;align-items:center;gap:12px}
+header{padding:20px 5vw;justify-content:space-between;border-bottom:1px solid #ffffff16;flex-wrap:wrap}
+strong{font:700 20px system-ui;letter-spacing:-.6px}
+main{width:min(90vw,780px);margin:8vh auto 0;padding-bottom:3rem}
+section{padding:clamp(22px,5vw,40px);background:#11202a;border:1px solid #2b4049;border-radius:18px;margin-top:20px}
+.login{max-width:425px;margin:10vh auto 0;box-shadow:0 22px 65px #0003}
+small,.ok{color:#74e7bf}
+h1{font-size:34px;margin:8px 0 28px}
+h2{font-size:21px;margin:0 0 18px}
+p,dt{color:#afc2ce;font-weight:400;margin:0}
+dl{display:grid;grid-template-columns:auto auto;gap:12px;margin:0}
+dd{justify-self:end;margin:0}
+button,input{background:#09151e;color:inherit;border:1px solid #39515e;border-radius:8px;padding:10px 14px}
+button:hover{border-color:#74e7bf}
+nav button{font-size:14px;padding:6px 12px;background:transparent}
+label{display:block;margin:16px 0 6px}
+input,.submit{width:100%}
+.submit{background:#63efbe;color:#05231b;font-weight:700;margin-top:26px}
+.submit:hover{background:#95f6d6}
+:focus-visible{outline:3px solid #7edfed;outline-offset:2px}
+[role=alert]{color:#ffb5a8}

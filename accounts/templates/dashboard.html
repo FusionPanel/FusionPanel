@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Overview" %} · FusionPanel{% endblock %}
+{% block content %}
+<small>{% translate "Signed in as" %} <bdi>{{ user.username }}</bdi></small>
+<h1>{% translate "Overview" %}</h1>
+<section>
+<h2>{% translate "Installation" %}</h2>
+<dl>
+<dt>{% translate "Database" %}</dt><dd class="ok">● {% translate "Connected" %}</dd>
+<dt>{% translate "Active administrators" %}</dt><dd>{{ operators }}</dd>
+<dt>{% translate "Release channel" %}</dt><dd dir="ltr">{{ channel|default:"—" }}</dd>
+<dt>{% translate "Revision" %}</dt><dd dir="ltr">{{ revision|default:"—" }}</dd>
+</dl>
+</section>
+<section><h2>{% translate "VPN services" %}</h2>
+<p>{% translate "VPN management is unavailable in this release." %}</p></section>
+{% endblock %}

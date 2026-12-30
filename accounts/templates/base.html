@@ -1,0 +1,25 @@
+{% load i18n %}
+{% get_current_language as lang %}
+{% get_current_language_bidi as rtl %}
+<!doctype html>
+<html lang="{{ lang }}" dir="{% if rtl %}rtl{% else %}ltr{% endif %}">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}FusionPanel{% endblock %}</title>
+<link rel="stylesheet" href="/assets/bootstrap-reboot.min.css">
+<link rel="stylesheet" href="/assets/panel.css">
+</head>
+<body>
+<header>
+<strong dir="ltr"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path fill="#63efbe" d="M2 28V4h28l-6 7H9v4h13l-6 7H9v6Z"/></svg>FusionPanel</strong>
+<nav>
+<form method="post" action="{% url 'set_language' %}">{% csrf_token %}
+<input type="hidden" name="next" value="{{ request.path }}">
+{% if rtl %}<button name="language" value="en" lang="en">English</button>
+{% else %}<button name="language" value="fa" lang="fa">فارسی</button>{% endif %}
+</form>
+{% if user.is_authenticated %}<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>{% translate "Sign out" %}</button></form>{% endif %}
+</nav>
+</header>
+<main>{% block content %}{% endblock %}</main>
+</body></html>

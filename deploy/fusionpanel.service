@@ -5,9 +5,10 @@ Wants=postgresql.service
 
 [Service]
 User=fusionpanel
-Group=fusionpanel
+Group=www-data
 WorkingDirectory=/opt/fusionpanel/current
 EnvironmentFile=/etc/fusionpanel/panel.env
+EnvironmentFile=/etc/fusionpanel/web.env
 Environment=PYTHONDONTWRITEBYTECODE=1
 RuntimeDirectory=fusionpanel
 RuntimeDirectoryMode=0750

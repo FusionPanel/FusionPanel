@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+set -euo pipefail
+if (( EUID != 0 )); then exec sudo /usr/local/bin/fusionpanel "$@"; fi
+cd /opt/fusionpanel/current
+domain=$(cat /etc/fusionpanel/domain)
+status() {
+    printf '\nFusionPanel   https://%s/\nChannel       %s\nRevision      %.10s\n' \
+        "$domain" "$(cat /etc/fusionpanel/channel)" "$(basename "$(pwd -P)")"
+    for service in fusionpanel nginx postgresql certbot.timer; do
+        printf '%-14s' "$service"
+        systemctl is-active "$service" || true
+    done
+}
+reset_password() {
+    read -rp "Administrator username: " username
+    [[ -n $username ]] || return 1
+    systemd-run --quiet --wait --pty --collect --uid=fusionpanel \
+        --working-directory=/opt/fusionpanel/current \
+        --property=EnvironmentFile=/etc/fusionpanel/panel.env \
+        "$PWD/.venv/bin/python" manage.py changepassword -- "$username"
+}
+case "${1:-}" in
+    status) status; exit ;;
+    password) reset_password; exit ;;
+    "") ;;
+    *) echo "Usage: fusionpanel [status|password]"; exit 1 ;;
+esac
+while true; do
+    status
+    printf '\n1. Refresh status\n2. Reset password\n0. Exit\n'
+    read -rp "Choose an option: " choice
+    case $choice in
+        1) continue ;;
+        2) reset_password || echo "Password change failed." ;;
+        0) exit 0 ;;
+        *) echo "Invalid selection." ;;
+    esac
+done

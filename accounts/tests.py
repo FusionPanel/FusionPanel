@@ -26,3 +26,42 @@ class FoundationTests(TestCase):
             response = self.client.get("/api/v1/")
             self.assertEqual(response.headers["Content-Language"], language)
             self.assertEqual(translation.get_language_bidi(), rtl)
+
+
+class BrowserTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.admin = PanelUser.objects.create_superuser(
+            "operator", password="test-password-only"
+        )
+        cls.customer = PanelUser.objects.create_user(
+            "customer", password="test-password-only"
+        )
+
+    def test_dashboard_requires_operator(self):
+        self.assertRedirects(self.client.get("/"), "/login/?next=/")
+        response = self.client.post("/login/", {
+            "username": "customer", "password": "test-password-only",
+        })
+        self.assertContains(response, "Invalid username or password.")
+        self.client.force_login(self.customer)
+        self.assertEqual(self.client.get("/").status_code, 302)
+
+    def test_session_and_logout(self):
+        response = self.client.post("/login/", {
+            "username": "operator", "password": "test-password-only",
+        }, secure=True)
+        self.assertRedirects(response, "/")
+        self.assertTrue(response.cookies["sessionid"]["secure"])
+        self.assertContains(self.client.get("/"), "Connected")
+        self.assertEqual(self.client.get("/logout/").status_code, 405)
+        self.client.post("/logout/")
+        self.assertEqual(self.client.get("/").status_code, 302)
+
+    def test_persian(self):
+        self.client.post("/i18n/setlang/", {"language": "fa", "next": "/"})
+        response = self.client.get("/login/")
+        self.assertContains(response, 'dir="rtl"')
+        self.assertContains(response, "ورود")
+        self.client.force_login(self.admin)
+        self.assertContains(self.client.get("/"), "نمای کلی")

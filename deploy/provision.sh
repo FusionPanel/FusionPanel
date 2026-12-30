@@ -15,7 +15,11 @@ fi
 exec 9>/run/fusionpanel-install.lock
 flock -n 9 || { echo "Another installation is running." >&2; exit 1; }
 
-packages=(python3-venv postgresql curl)
+# shellcheck source=deploy/web.sh
+source "$source_dir/deploy/web.sh"
+read_domain
+web_preflight
+packages=(python3-venv postgresql curl nginx certbot openssl)
 if ! dpkg-query -W -f='${db:Status-Status}\n' "${packages[@]}" 2>/dev/null | grep -cx installed | grep -qx "${#packages[@]}"; then
     apt-get update
     DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "${packages[@]}"
@@ -71,7 +75,17 @@ if ! manage migrate --check; then
 fi
 manage migrate --check
 
+admins=$(pg psql -XAt -d fusionpanel -c "SELECT count(*) FROM accounts_paneluser WHERE is_superuser AND is_active")
+if [[ $admins == 0 ]]; then
+    echo "Create your first FusionPanel administrator."
+    systemd-run --quiet --wait --pty --collect --uid=fusionpanel \
+        --property=EnvironmentFile="$config" --working-directory="$release" \
+        "$release/.venv/bin/python" manage.py createsuperuser
+fi
+
 activate() {
+    printf 'FUSION_DOMAIN=%s\nFUSION_REVISION=%s\nFUSION_CHANNEL=%s\n' \
+        "$domain" "${1##*/}" "$channel" > /etc/fusionpanel/web.env
     ln -sfn "$1" "$base/current.new"
     mv -Tf "$base/current.new" "$base/current"
     install -m 0644 "$1/deploy/fusionpanel.service" "$unit"
@@ -80,13 +94,16 @@ activate() {
     systemctl restart fusionpanel
 }
 previous=$(readlink "$base/current" || true)
-if [[ $previous != "$release" ]] || ! systemctl is-active --quiet fusionpanel; then
+if [[ $previous != "$release" ]] ||
+    ! grep -Fxq "FUSION_DOMAIN=$domain" /etc/fusionpanel/web.env ||
+    ! systemctl is-active --quiet fusionpanel; then
     activate "$release"
 fi
 for _ in {1..20}; do
     if [[ $(curl -s --max-time 2 --unix-socket /run/fusionpanel/web.sock -o /dev/null -w '%{http_code}' http://localhost/api/v1/) == 403 ]]; then
         echo "$channel" > /etc/fusionpanel/channel
         echo "Verified FusionPanel $revision (anonymous API access denied)."
+        enable_web
         exit 0
     fi
     sleep 1

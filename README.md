@@ -12,8 +12,7 @@ English bootstrap will use the latest stable release by default.
 curl -fsSLo install.sh https://raw.githubusercontent.com/FusionPanel/FusionPanel/main/install.sh && sudo bash install.sh
 ```
 
-Stable installation is unavailable until that release exists. Browser
-setup, automatic firewall management and protocol selection are pending.
+Stable installation is unavailable until that release exists.
 
 ## Development installation and updates
 
@@ -25,17 +24,36 @@ checkout and run the following for both first install and updates.
 ```sh
 git pull --ff-only origin main
 ./install.sh
-sudo systemctl status fusionpanel --no-pager
-sudo readlink /opt/fusionpanel/current
-sudo curl -i --unix-socket /run/fusionpanel/web.sock http://localhost/api/v1/
+fusionpanel
 ```
 
-Expect HTTP 403 for anonymous access. Gunicorn listens on a private socket.
-There is no public website, TLS setup or VPN installation yet. The installer
-uses Ubuntu packages, local PostgreSQL with peer authentication and a
-dedicated unprivileged fusionpanel account. Reserve that account, role,
-database and service name for this application. Use a fresh host without
-an existing PostgreSQL cluster. No firewall or SSH changes are required.
+Run the installer from an interactive terminal. For this preview, use a
+public DNS name pointing to the server. Confirm the suggested hostname or
+enter another name. Confirm the Let's Encrypt agreement and optionally
+supply a certificate contact email. The installer prompts for the first
+administrator if none is active. Password entry is hidden. Save the chosen
+username and password. The panel requires HTTPS and no default login exists.
+
+Open the printed HTTPS URL. Sign in to review the database connection,
+administrator count and running revision. Use **فارسی** to switch languages.
+The terminal command `fusionpanel` opens the menu and requests sudo if needed.
+Use `fusionpanel status` for a summary or `fusionpanel password` to reset
+a password interactively. No passwords belong in command arguments.
+
+Nginx proxies to the private Gunicorn socket. Certbot uses the HTTP webroot
+challenge, a renewal timer and an Nginx reload hook. Ports 80 and 443 must
+be reachable from the internet. Check any provider firewall and all DNS
+records if issuance fails. Active UFW receives TCP rules for those ports.
+An empty ruleset needs no change. An unfamiliar nftables policy or a port
+conflict stops setup for review. SSH rules are left alone. A failed HTTPS
+setup can leave the application installed. Correct the problem and rerun
+the installer. Certificate issuance and the final local HTTPS check must
+both succeed before the installer reports browser access.
+
+Use a fresh host or an existing FusionPanel installation. Reserve the
+fusionpanel system account, database, role and certificate name for this
+application. Protocol selection, domainless setup and two-factor login
+are pending. This development build is for testing.
 
 Make all changes in source, commit and push to origin/main, then run
 ./install.sh and verify the installed service. The installer fetches
@@ -84,7 +102,7 @@ python manage.py test
 The generated key lasts for this shell. Keep a stable private key outside
 the checkout for persistent sessions. No initial accounts are seeded.
 GET /api/v1/ returns 403 anonymously and version metadata for an authenticated
-session. Login UI, scoped tokens and application actions are pending.
+session. Scoped tokens and application actions are pending.
 POST /i18n/setlang/ accepts en and fa through Django's CSRF-protected view.
 
 ## Schema and sequencing

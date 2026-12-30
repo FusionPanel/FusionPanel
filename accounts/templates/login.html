@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Sign in" %} · FusionPanel{% endblock %}
+{% block content %}
+<section class="login">
+<small>{% translate "Administrator access" %}</small>
+<h1>{% translate "Sign in" %}</h1>
+<form method="post">{% csrf_token %}
+{% if form.errors %}<p role="alert">{% translate "Invalid username or password." %}</p>{% endif %}
+<label for="username">{% translate "Username" %}</label>
+<input required id="username" name="username" autocomplete="username" dir="auto" value="{{ form.username.value|default:'' }}">
+<label for="password">{% translate "Password" %}</label>
+<input required id="password" type="password" name="password" dir="ltr" autocomplete="current-password">
+<button class="submit">{% translate "Sign in" %}</button>
+</form>
+</section>
+{% endblock %}

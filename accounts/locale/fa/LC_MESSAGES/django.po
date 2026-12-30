@@ -1,0 +1,52 @@
+msgid ""
+msgstr ""
+"Language: fa\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Active administrators"
+msgstr "مدیران فعال"
+
+msgid "Administrator access"
+msgstr "دسترسی مدیر"
+
+msgid "Connected"
+msgstr "متصل"
+
+msgid "Database"
+msgstr "پایگاه داده"
+
+msgid "Installation"
+msgstr "نصب"
+
+msgid "Invalid username or password."
+msgstr "نام کاربری یا رمز عبور اشتباه است."
+
+msgid "Overview"
+msgstr "نمای کلی"
+
+msgid "Password"
+msgstr "رمز عبور"
+
+msgid "Release channel"
+msgstr "کانال انتشار"
+
+msgid "Revision"
+msgstr "نسخه"
+
+msgid "Sign in"
+msgstr "ورود"
+
+msgid "Sign out"
+msgstr "خروج"
+
+msgid "Signed in as"
+msgstr "وارد شده با حساب"
+
+msgid "Username"
+msgstr "نام کاربری"
+
+msgid "VPN management is unavailable in this release."
+msgstr "مدیریت VPN در این نسخه در دسترس نیست."
+
+msgid "VPN services"
+msgstr "سرویس‌های VPN"
