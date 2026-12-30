@@ -2,17 +2,24 @@
 set -euo pipefail
 if (( EUID != 0 )); then exec sudo /usr/local/bin/fusionpanel "$@"; fi
 cd /opt/fusionpanel/current
+# shellcheck source=deploy/terminal.sh
+source ./deploy/terminal.sh
 domain=$(cat /etc/fusionpanel/domain)
 status() {
-    printf '\nFusionPanel   https://%s/\nChannel       %s\nRevision      %.10s\n' \
-        "$domain" "$(cat /etc/fusionpanel/channel)" "$(basename "$(pwd -P)")"
+    local service state color
+    banner "Management"
+    detail Browser "https://$domain/"
+    detail Build "$(cat /etc/fusionpanel/channel)  ·  $(basename "$(pwd -P)" | cut -c1-8)"
+    printf '\n'
     for service in fusionpanel nginx postgresql certbot.timer; do
-        printf '%-14s' "$service"
-        systemctl is-active "$service" || true
+        state=$(systemctl is-active "$service" || true)
+        color=$red
+        if [[ $state == active ]]; then color=$green; fi
+        printf '  %-18s %s%s%s\n' "$service" "$color" "$state" "$reset"
     done
 }
 reset_password() {
-    read -rp "Administrator username: " username
+    read -rp "  Administrator username > " username
     [[ -n $username ]] || return 1
     systemd-run --quiet --wait --pty --collect --uid=fusionpanel \
         --working-directory=/opt/fusionpanel/current \
@@ -27,12 +34,12 @@ case "${1:-}" in
 esac
 while true; do
     status
-    printf '\n1. Refresh status\n2. Reset password\n0. Exit\n'
-    read -rp "Choose an option: " choice
+    printf '\n  [1]  Refresh status\n  [2]  Reset password\n  [0]  Exit\n\n'
+    read -rp "  Choose an option > " choice
     case $choice in
         1) continue ;;
-        2) reset_password || echo "Password change failed." ;;
+        2) reset_password || problem "Password change failed." ;;
         0) exit 0 ;;
-        *) echo "Invalid selection." ;;
+        *) problem "Choose 1, 2 or 0." ;;
     esac
 done

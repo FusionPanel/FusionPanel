@@ -9,6 +9,7 @@ if (( EUID != 0 )); then
 fi
 
 # Public bootstrap. A private development checkout uses the operator's SSH key.
+printf '\n  ///  FusionPanel   Release selection\n\n  Checking GitHub for updates...\n'
 channel=auto
 if [[ -f /etc/fusionpanel/channel ]]; then
     channel=$(cat /etc/fusionpanel/channel)
@@ -39,8 +40,8 @@ if [[ $channel == auto || $channel == stable ]]; then
             fi
             # Distinguish an empty release history from an inaccessible repository.
             fetch "$api" -o "$stage/repository.json"
-            echo "No stable release is published. The development build is for testing."
-            read -rp "Install the development build from main? [y/N] " answer
+            printf '\n  No stable release yet. The development build is for testing.\n'
+            read -rp "  Install the development build from main? [y/N] > " answer
             [[ $answer == [Yy] ]] || exit 1
             channel=development
             ref=main ;;
@@ -54,6 +55,7 @@ else
 fi
 revision=$(fetch "$api/commits/$ref" | python3 -c 'import json,sys; print(json.load(sys.stdin)["sha"])')
 [[ $revision =~ ^[0-9a-f]{40}$ ]] || exit 1
+printf '  Downloading %s build %.8s...\n' "$channel" "$revision"
 fetch "$api/tarball/$revision" -o "$stage/source.tar.gz"
 mkdir "$stage/source"
 tar -xzf "$stage/source.tar.gz" -C "$stage/source" --strip-components=1 --no-same-owner

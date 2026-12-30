@@ -17,13 +17,37 @@ flock -n 9 || { echo "Another installation is running." >&2; exit 1; }
 
 # shellcheck source=deploy/web.sh
 source "$source_dir/deploy/web.sh"
-read_domain
+# shellcheck source=deploy/terminal.sh
+source "$source_dir/deploy/terminal.sh"
+started=$SECONDS
+install -d -m 0700 /var/log/fusionpanel
+install_log=$(mktemp /var/log/fusionpanel/setup.XXXXXXXX)
+current_step=Setup
+# shellcheck disable=SC2329 # EXIT trap
+finish() {
+    local rc=$?
+    if (( rc )); then
+        problem "Setup stopped during $current_step."
+        printf '  Diagnostics   %s\n' "$install_log" >&2
+    fi
+}
+trap finish EXIT
+if [[ -f /etc/fusionpanel/domain ]]; then banner "Update"; else banner "Setup"; fi
+detail Build "$channel  ·  ${revision:0:8}"
+detail Log "$install_log"
+step 1 "Server and domain"
 web_preflight
+read_domain
+done_line "Domain resolved  ·  $domain"
+step 2 "Ubuntu packages"
 packages=(python3-venv postgresql curl nginx certbot openssl)
 if ! dpkg-query -W -f='${db:Status-Status}\n' "${packages[@]}" 2>/dev/null | grep -cx installed | grep -qx "${#packages[@]}"; then
-    apt-get update
-    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "${packages[@]}"
+    run_task "Refresh package list" apt-get update
+    run_task "Install system packages" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "${packages[@]}"
+else
+    done_line "Required packages already installed"
 fi
+step 3 "Application files"
 base=/opt/fusionpanel
 config=/etc/fusionpanel/panel.env
 unit=/etc/systemd/system/fusionpanel.service
@@ -45,12 +69,15 @@ release=$base/releases/$revision
 if [[ ! -f $release/.ready ]]; then
     install -d -m 0755 "$release"
     cp -R "$source_dir/." "$release/"
-    python3 -m venv "$release/.venv"
-    "$release/.venv/bin/python" -m pip install --disable-pip-version-check --only-binary=:all: -r "$release/requirements.txt"
-    "$release/.venv/bin/python" -m pip check
+    run_task "Prepare Python environment" python3 -m venv "$release/.venv"
+    run_task "Download and install dependencies" "$release/.venv/bin/python" -m pip install --disable-pip-version-check --only-binary=:all: -r "$release/requirements.txt"
+    run_task "Check dependencies" "$release/.venv/bin/python" -m pip check
     touch "$release/.ready"
+else
+    done_line "Release already prepared"
 fi
-systemctl enable --now postgresql
+step 4 "Database"
+run_task "Start PostgreSQL" systemctl enable --now postgresql
 pg() { runuser -u postgres -- "$@"; }
 if [[ $(pg psql -XAtc "SELECT 1 FROM pg_roles WHERE rolname='fusionpanel'") != 1 ]]; then
     pg createuser --no-superuser --no-createdb --no-createrole fusionpanel
@@ -63,25 +90,31 @@ manage() {
         --property=EnvironmentFile="$config" --working-directory="$release" \
         "$release/.venv/bin/python" manage.py "$@"
 }
-manage check
-manage makemigrations --check --dry-run
+run_task "Check configuration" manage check
+run_task "Check schema" manage makemigrations --check --dry-run
 if ! manage migrate --check; then
     backup=/var/backups/fusionpanel/$(date -u +%Y%m%dT%H%M%SZ)
     install -d -m 0700 "$backup"
     cp "$config" "$backup/"
     pg pg_dump -Fc fusionpanel > "$backup/database.dump"
-    echo "Pre-migration backup saved in $backup"
-    manage migrate --noinput
+    detail Backup "$backup"
+    run_task "Apply migrations" manage migrate --noinput
 fi
 manage migrate --check
+done_line "Database is up to date"
 
+step 5 "Administrator"
 admins=$(pg psql -XAt -d fusionpanel -c "SELECT count(*) FROM accounts_paneluser WHERE is_superuser AND is_active")
 if [[ $admins == 0 ]]; then
-    echo "Create your first FusionPanel administrator."
+    notice "Create your sign-in. Passwords stay hidden as you type."
     systemd-run --quiet --wait --pty --collect --uid=fusionpanel \
         --property=EnvironmentFile="$config" --working-directory="$release" \
         "$release/.venv/bin/python" manage.py createsuperuser
+    done_line "Administrator created"
+else
+    done_line "Existing administrator retained"
 fi
+step 6 "Panel service"
 
 activate() {
     printf 'FUSION_DOMAIN=%s\nFUSION_REVISION=%s\nFUSION_CHANNEL=%s\n' \
@@ -89,9 +122,9 @@ activate() {
     ln -sfn "$1" "$base/current.new"
     mv -Tf "$base/current.new" "$base/current"
     install -m 0644 "$1/deploy/fusionpanel.service" "$unit"
-    systemctl daemon-reload
-    systemctl enable fusionpanel
-    systemctl restart fusionpanel
+    run_task "Load service configuration" systemctl daemon-reload
+    run_task "Enable automatic startup" systemctl enable fusionpanel
+    run_task "Start FusionPanel" systemctl restart fusionpanel
 }
 previous=$(readlink "$base/current" || true)
 if [[ $previous != "$release" ]] ||
@@ -102,8 +135,13 @@ fi
 for _ in {1..20}; do
     if [[ $(curl -s --max-time 2 --unix-socket /run/fusionpanel/web.sock -o /dev/null -w '%{http_code}' http://localhost/api/v1/) == 403 ]]; then
         echo "$channel" > /etc/fusionpanel/channel
-        echo "Verified FusionPanel $revision (anonymous API access denied)."
+        done_line "API authentication check passed"
+        step 7 "HTTPS and browser access"
         enable_web
+        banner "Ready  ·  $((SECONDS-started))s"
+        detail Browser "https://$domain/"
+        detail Terminal "fusionpanel"
+        printf '\n'
         exit 0
     fi
     sleep 1

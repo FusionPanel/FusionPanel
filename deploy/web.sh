@@ -6,7 +6,8 @@ read_domain() {
     else
         local suggested
         suggested=$(hostname -f || true)
-        read -rp "Panel domain [$suggested]: " domain
+        printf "  Press Enter to use the suggested domain.\n"
+        read -rp "  Domain [$suggested] > " domain
         domain=${domain:-$suggested}
     fi
     domain=${domain,,}
@@ -20,11 +21,11 @@ read_domain() {
     fi
     if [[ ! -f /etc/fusionpanel/domain ]]; then
         local answer
-        echo "Public HTTPS requires DNS pointing here and inbound TCP 80 and 443."
-        echo "Let's Encrypt subscriber agreement: https://letsencrypt.org/repository/"
-        read -rp "Accept the agreement and enable https://$domain/ ? [y/N] " answer
+        printf "\n  Browser address   https://%s/\n  Required ports    80 and 443 (TCP)\n" "$domain"
+        echo "  Let's Encrypt     https://letsencrypt.org/repository/"
+        read -rp "  Accept the subscriber agreement and enable HTTPS? [y/N] > " answer
         [[ $answer == [Yy] ]] || exit 1
-        read -rp "Certificate contact email (optional): " email
+        read -rp "  Certificate email (optional) > " email
     fi
 }
 
@@ -54,7 +55,7 @@ reload_site() {
     if [[ -f $site ]]; then cp "$site" "$site.prev"; else rm -f "$site.prev"; fi
     sed "s/DOMAIN/$domain/g" "${parts[@]}" > "$site.new"
     mv "$site.new" "$site"
-    if ! nginx -t || ! systemctl reload nginx; then
+    if ! run_task "Validate Nginx" nginx -t || ! run_task "Reload Nginx" systemctl reload nginx; then
         if [[ -f $site.prev ]]; then mv "$site.prev" "$site"; else rm -f "$site"; fi
         echo "Nginx rejected the new configuration." >&2
         return 1
@@ -65,7 +66,7 @@ enable_web() {
     local cert=/etc/letsencrypt/live/fusionpanel/fullchain.pem
     install -d -m 0755 /var/lib/fusionpanel/acme
     install -m 0644 "$release/deploy/proxy.conf" /etc/nginx/fusionpanel-proxy.conf
-    systemctl enable --now nginx
+    run_task "Start Nginx" systemctl enable --now nginx
     if [[ $firewall == ufw ]]; then
         ufw allow 80/tcp comment 'FusionPanel ACME'
         ufw allow 443/tcp comment 'FusionPanel HTTPS'
@@ -74,7 +75,7 @@ enable_web() {
         reload_site http
         local -a contact=(--register-unsafely-without-email)
         if [[ -n ${email:-} ]]; then contact=(--email "$email"); fi
-        if ! certbot certonly --webroot -w /var/lib/fusionpanel/acme \
+        if ! run_task "Request TLS certificate" certbot certonly --webroot -w /var/lib/fusionpanel/acme \
             --non-interactive --agree-tos "${contact[@]}" --cert-name fusionpanel -d "$domain"; then
             echo "Certificate request failed. Verify DNS (including IPv6) and port 80, then rerun the installer." >&2
             return 1
@@ -85,10 +86,11 @@ enable_web() {
     install -d /etc/letsencrypt/renewal-hooks/deploy
     printf '#!/bin/sh\nnginx -t && systemctl reload nginx\n' > /etc/letsencrypt/renewal-hooks/deploy/fusionpanel
     chmod 0755 /etc/letsencrypt/renewal-hooks/deploy/fusionpanel
-    systemctl enable --now certbot.timer
+    run_task "Enable certificate renewal" systemctl enable --now certbot.timer
+    notice "Checking the HTTPS login page…"
     curl -fsS --retry 4 --retry-all-errors --max-time 8 --resolve "$domain:443:127.0.0.1" \
         "https://$domain/login/" | grep 'name="password"' >/dev/null
     echo "$domain" > /etc/fusionpanel/domain
     install -m 0755 "$release/deploy/fusionpanel" /usr/local/bin/fusionpanel
-    printf '\nFusionPanel is ready at https://%s/\nRun fusionpanel for the terminal menu.\n' "$domain"
+    done_line "HTTPS login page verified"
 }
