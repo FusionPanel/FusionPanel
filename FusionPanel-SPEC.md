@@ -177,3 +177,11 @@ in plain language. Opening a service requires a verified safe policy.
 - Installed service health and customer access are distinct. Keep access
   closed until the protocol's account, authorization and isolation controls
   are available and tested under the roadmap. Do not install sample accounts.
+
+- Use short, simple English. Separate prompts, warnings and menu groups
+  with blank lines. Confirm removal with “Are you sure? [y/N]”. Enter
+  cancels. Never require typing a command word. Explain what will be
+  deleted before confirmation. Panel uninstall removes the panel database,
+  accounts and settings. VPN uninstall removes that service’s managed
+  settings and keys. Neither creates a backup. Preserve existing backups
+  and keep manual backup available separately.

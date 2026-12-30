@@ -66,9 +66,9 @@ notice() {
     done < <(fold -s -w "$((width>10 ? width-1 : 10))" <<< "$1")
 }
 option() { printf '  %s│%s  %s[%s]%s  %s\n' "$blue" "$reset" "$gold" "$1" "$reset" "$2"; }
-problem() { printf '\n  %s✗%s  %s\n' "$red" "$reset" "$1" >&2; }
+problem() { printf '\n  %s✗%s  %s\n\n' "$red" "$reset" "$1" >&2; }
 ask() {
-    printf '  %s│%s  %s%s%s %s›%s ' "$blue" "$reset" "$bright" "$1" "$reset" "$gold" "$reset"
+    printf '\n  %s│%s  %s%s%s %s›%s ' "$blue" "$reset" "$bright" "$1" "$reset" "$gold" "$reset"
     if [[ ${3:-} == hidden ]]; then
         IFS= read -rs "$2" || return 1
         printf '\n'
@@ -76,6 +76,12 @@ ask() {
         IFS= read -r "$2"
     fi
 }
+confirm() {
+    local reply=''
+    ask "Are you sure? [y/N]" reply || return 1
+    [[ ${reply,,} == y || ${reply,,} == yes ]]
+}
+
 system_summary() {
     section "Your server"
     detail System "${PRETTY_NAME:-Linux}  ·  $(uname -m)"
@@ -102,7 +108,7 @@ stop_spinner() {
 complete_step() {
     stop_spinner
     if [[ -n ${current_step:-} ]]; then
-        printf '  %s✓%s  %s\n' "$green" "$reset" "$current_step" >&3
+        printf '  %s✓%s  %s\n\n' "$green" "$reset" "$current_step" >&3
         current_step=''
     fi
 }

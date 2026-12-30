@@ -47,9 +47,14 @@ command alone does not update the service. After the first upgrade,
 status and `fusionpanel password` changes a password. Settings include
 address, port, certificate and release channel. Select **8** to back up
 the database and panel settings or restore the database. Restore retains
-current settings and first makes another backup. Uninstall requires
-explicit confirmation and leaves backups, PostgreSQL data, certificates
-and shared packages in place. Protect /var/backups/fusionpanel and copy
+current settings and first makes another backup.
+
+**Uninstall deletes panel accounts, the panel database and settings.**
+No new backup is made. Use option 8 first if you want a backup. Remove
+managed VPN services first. Removing a service deletes its managed settings
+and keys. At “Are you sure?” press Enter to cancel or type y to confirm.
+Existing backups, separately managed certificates and shared packages stay
+in place. Protect /var/backups/fusionpanel and copy
 backups off-host. Detailed logs are under /var/log/fusionpanel.
 
 ## VPN setup preview

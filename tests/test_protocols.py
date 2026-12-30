@@ -91,3 +91,21 @@ class ProtocolTests(unittest.TestCase):
         vpn.menu("options")
         self.assertIn("Manage OpenVPN", self.output.getvalue())
         self.assertIn("Install TrustTunnel", self.output.getvalue())
+
+    def test_service_removal_is_opt_in_without_backup(self):
+        config = self.wizard("OpenVPN", "1", "", "", "1")
+        folder = vpn.ROOT / "OpenVPN"
+        folder.mkdir()
+        path = vpn.ROOT / "fp-udp.conf"
+        path.touch()
+        run = self.enterContext(patch.object(vpn, "run"))
+        archive = self.enterContext(patch.object(vpn, "archive"))
+        self.enterContext(patch.object(vpn, "files", return_value=[path]))
+        with patch("builtins.input", side_effect=["8", ""]):
+            vpn.manage(config)
+        run.assert_not_called()
+        self.assertTrue(folder.exists() and path.exists())
+        with patch("builtins.input", side_effect=["8", "y"]):
+            vpn.manage(config)
+        self.assertFalse(folder.exists() or path.exists())
+        archive.assert_not_called()

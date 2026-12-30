@@ -130,18 +130,21 @@ while true; do
         protocols status
         section "Main menu"
         protocols options
+        printf '\n'
         option 4 "Update FusionPanel"
         option 5 "Restart FusionPanel"
         option 6 "Change panel settings"
         option 7 "Reset administrator password"
         option 8 "Backup and restore"
         option 9 "Diagnostics and repair"
+        printf '\n'
         option 99 "Uninstall FusionPanel"
     else
         section "Main menu"
         option 1 "Install FusionPanel"
         option 2 "Check system requirements"
     fi
+    printf '\n'
     option 0 Exit
     choice='' answer='' sub=''
     ask "Select an option" choice || exit 0
@@ -174,5 +177,6 @@ while true; do
             *) problem "Choose a listed option." ;;
         esac
     fi
-    read -rp "  Press Enter to return to the menu " _ || exit 0
+    printf '\n'
+    read -rp "  Press Enter to go back " _ || exit 0
 done

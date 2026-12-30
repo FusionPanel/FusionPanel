@@ -38,7 +38,7 @@ def paint(text, color=96):
 def ask(label, default="", valid=bool, hint="Choose one of the listed options."):
     while True:
         value = (
-            input(f"     {label}{f' [{default}]' if default else ''} {paint('›', 93)} ").strip()
+            input(f"\n     {label}{f' [{default}]' if default else ''} {paint('›', 93)} ").strip()
             or default
         )
         if value == "0":
@@ -49,6 +49,7 @@ def ask(label, default="", valid=bool, hint="Choose one of the listed options.")
 
 
 def choose(label, choices, default=""):
+    print()
     for idx, name in enumerate(choices, 1):
         print(f"     {paint(f'[{idx}]', 93)}  {name}")
     return int(ask(label, default, lambda x: x in map(str, range(1, len(choices) + 1))))
@@ -69,13 +70,13 @@ def dns():
     previous = None
     for index, profile in enumerate(PROFILES, 1):
         if previous != profile.provider:
-            print(paint("  ◆  " + profile.provider, 95))
+            print(paint("\n  ◆  " + profile.provider, 95))
             previous = profile.provider
         print(
             f"     {index:2}. {profile.name} — {profile.purpose}\n         {paint('    '.join(profile.ipv4))}"
         )
-    print("     14. Custom DNS\n      0. Back")
-    print("     ECS shares a network prefix with authoritative DNS servers.")
+    print("\n     14. Custom DNS\n      0. Back")
+    print("\n     ECS shares a network prefix with authoritative DNS servers.")
     selected = number("DNS profile", 1, 1, 14)
     if selected < 14:
         profile = PROFILES[selected - 1]
@@ -113,7 +114,12 @@ def configurations():
     for name in SERVICES:
         file = ROOT / name / "settings.json"
         if file.is_file():
-            yield json.loads(file.read_text())
+            config = json.loads(file.read_text())
+            if config.get("name") != name or any(
+                item["transport"] not in ("udp", "tcp") for item in config["listeners"]
+            ):
+                raise ValueError(f"Invalid settings for {name}.")
+            yield config
 
 
 def networks():
@@ -705,7 +711,7 @@ def manage(config):
             "Update to supported build",
             "View recent logs",
             "Repair",
-            "Uninstall (keep backup)",
+            "Uninstall",
             "Back",
         ],
     )
@@ -718,12 +724,18 @@ def manage(config):
     changed = edit(config) if action == 4 else config
     if action in (4, 5, 7):
         print("     The selected service will be restarted.")
-    if ask("Confirm this service change? [y/N]", "n").lower() != "y":
+    if action == 8:
+        print(f"\n     This deletes {config['name']} settings and keys. No backup will be made.")
+    if ask("Are you sure?", "y/N").lower() not in ("y", "yes"):
+        print("\n     Cancelled.")
         return
     if action in (2, 3, 8):
         run("systemctl", "disable", "--now", *units(config))
     if action == 8:
-        archive(config, ROOT / config["name"])
+        for path in files(config):
+            path.unlink(missing_ok=True)
+        shutil.rmtree(ROOT / config["name"])
+        run("systemctl", "daemon-reload")
     if action in (1, 3):
         start(config)
     if action in (4, 5, 7):

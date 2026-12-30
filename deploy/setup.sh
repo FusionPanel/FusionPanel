@@ -53,6 +53,7 @@ read_admin() {
         [[ $admin_name =~ ^[[:alnum:]_][[:alnum:]_.@+-]{0,149}$ ]] && break
         problem "Start with a letter, number or underscore. Do not include spaces."
     done
+    printf '\n'
     notice "Use at least 12 characters. Your password stays hidden."
     while true; do
         ask "Password" admin_secret hidden || return 1
@@ -101,6 +102,7 @@ collect_setup() {
             detail Certificate "Self-signed"
         fi
         if [[ ${channel:?} == development ]]; then notice "Development build for testing."; fi
+        printf '\n'
         option 1 "$action FusionPanel"
         if [[ $action != Update ]]; then option 2 "Edit settings"; fi
         option 0 Cancel

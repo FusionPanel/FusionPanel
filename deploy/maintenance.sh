@@ -1,62 +1,95 @@
 #!/usr/bin/env bash
 set -euo pipefail
+# shellcheck source=deploy/terminal.sh
+source "$(dirname "$0")/terminal.sh"
 cd /
 umask 077
 backup_root=/var/backups/fusionpanel
-mkdir -p "$backup_root"
 exec 9>/run/fusionpanel-install.lock
-flock -n 9 || { echo 'Another setup operation is running.'; exit 1; }
+flock -n 9 || { problem "Setup is already running."; exit 1; }
+
 backup() {
+    mkdir -p "$backup_root"
     snapshot=$(mktemp -d "$backup_root/panel-$(date -u +%Y%m%d-%H%M%S)-XXXX")
     runuser -u postgres -- pg_dump -Fc fusionpanel > "$snapshot/database.dump"
     pg_restore --file=/dev/null "$snapshot/database.dump"
     tar -C /etc -czf "$snapshot/settings.tar.gz" fusionpanel
-    echo "  Saved database and settings in $snapshot"
+    printf '\n  Backup saved in %s\n\n' "$snapshot"
 }
-if [[ $1 == 99 ]]; then
-    printf '  Remove the panel service and web address?\n  Database, certificates, system packages and backups will be kept.\n'
+
+uninstall() {
+    section "Uninstall FusionPanel"
     if compgen -G '/etc/fusionpanel/services/*/settings.json' >/dev/null; then
-        echo '  Uninstall each managed VPN service first.'
-        exit 1
+        problem "Remove your VPN services first. Use options 1, 2 or 3."
+        return 1
     fi
-    read -rp "  Type UNINSTALL to continue > " choice
-    [[ $choice == UNINSTALL ]] || exit 0
-    backup
-    systemctl disable --now fusionpanel
-    mv /etc/nginx/conf.d/fusionpanel.conf "$snapshot/"
-    if ! nginx -t || ! systemctl reload nginx; then
-        mv "$snapshot/fusionpanel.conf" /etc/nginx/conf.d/
-        systemctl enable --now fusionpanel
-        exit 1
+    printf '\n  This deletes all panel accounts, data and settings.\n'
+    printf '  No backup will be made.\n'
+    confirm || { notice "Cancelled."; return 0; }
+
+    # Check the application schema and owner before stopping anything.
+    local owned site=/etc/nginx/conf.d/fusionpanel.conf
+    owned=$(runuser -u postgres -- psql -XAt -d fusionpanel -c "
+        SELECT 1 FROM pg_database
+        WHERE datname = current_database() AND pg_get_userbyid(datdba) = 'fusionpanel'
+          AND to_regclass('public.accounts_paneluser') IS NOT NULL")
+    if [[ $owned != 1 || ! -f /etc/fusionpanel/panel.env || ! -f $site ]]; then
+        problem "Could not verify the installation. Nothing was deleted."
+        return 1
     fi
-    mv /etc/systemd/system/fusionpanel.service "$snapshot/"
+
+    printf '\n  Removing FusionPanel…\n'
+    mv "$site" "$site.removing"
+    if ! nginx -t -q || ! systemctl reload nginx || ! systemctl stop fusionpanel ||
+       ! runuser -u fusionpanel -- dropdb --maintenance-db=postgres fusionpanel; then
+        mv "$site.removing" "$site"
+        systemctl reload nginx
+        systemctl start fusionpanel
+        problem "Could not remove FusionPanel. The database was kept."
+        return 1
+    fi
+    systemctl disable --quiet fusionpanel
+    rm -f -- "$site.removing" "$site.prev" /etc/nginx/fusionpanel-proxy.conf \
+        /etc/systemd/system/fusionpanel.service /usr/local/bin/fusionpanel \
+        /etc/letsencrypt/renewal-hooks/deploy/fusionpanel
     systemctl daemon-reload
-    mv /etc/fusionpanel "$snapshot/settings"
-    mv /opt/fusionpanel "$snapshot/application"
-    mv /usr/local/bin/fusionpanel "$snapshot/"
-    echo '  Panel removed. Save the backup path above.'
+    rm -rf --one-file-system -- /opt/fusionpanel /etc/fusionpanel
+    printf '\n  FusionPanel removed.\n\n'
+}
+
+if [[ $1 == 99 ]]; then
+    uninstall
     exit 0
 fi
-printf '  1. Back up database and panel settings\n  2. Restore panel database\n  0. Back\n'
-read -rp '  Select an option > ' choice
+section "Backup and restore"
+option 1 "Create a backup"
+option 2 "Restore the database"
+option 0 Back
+choice=''
+ask "Select an option" choice
 case "$choice" in
     1) backup ;;
     2)
         shopt -s nullglob
         dumps=("$backup_root"/panel-*/database.dump)
-        if (( ${#dumps[@]} == 0 )); then echo "  No snapshots yet."; exit 0; fi
-        for i in "${!dumps[@]}"; do printf '  %d. %s\n' "$((i+1))" "${dumps[i]}"; done
-        read -rp '  Choose snapshot number or 0 to cancel > ' number
+        if (( ${#dumps[@]} == 0 )); then notice "No backups yet."; exit 0; fi
+        section "Choose a backup"
+        for i in "${!dumps[@]}"; do
+            option "$((i+1))" "$(date -r "${dumps[i]}" '+%Y-%m-%d  %H:%M:%S')"
+        done
+        option 0 Back
+        number=''
+        ask "Backup number" number
         [[ $number =~ ^[1-9][0-9]{0,4}$ ]] && (( number <= ${#dumps[@]} )) || exit 0
         dump=${dumps[number-1]}
-        read -rp '  Type RESTORE to replace the database and keep current settings > ' confirm
-        [[ $confirm == RESTORE ]] || exit 0
+        printf '\n  This replaces your panel data. Your settings stay the same.\n'
+        confirm || { notice "Cancelled."; exit 0; }
         pg_restore --file=/dev/null "$dump"
         systemctl stop fusionpanel
         trap 'systemctl start fusionpanel' EXIT
         backup
         runuser -u postgres -- pg_restore --single-transaction --clean --if-exists --no-owner \
             --role=fusionpanel --dbname=fusionpanel < "$dump"
-        echo '  Database restored.'
+        printf '\n  Database restored.\n\n'
         ;;
 esac
