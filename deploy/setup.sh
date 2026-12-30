@@ -6,15 +6,19 @@ server_ipv4() {
 
 read_domain() {
     section "Panel setup"
-    notice "Press Enter to use the server’s IP address."
+    local address
+    address=$(server_ipv4 || true)
+    if [[ -n $address ]]; then
+        notice "No panel address? Leave this blank and press Enter."
+        notice "You’ll open the panel in your browser using $address."
+        notice "Your browser will show a security warning because it can’t verify the panel’s certificate."
+    fi
     while true; do
         ask "Panel address (example: panel.example.com)" domain || return 1
         domain=${domain,,}
         if [[ -z $domain ]]; then
-            domain=$(server_ipv4 || true)
+            domain=$address
             if [[ -n $domain ]]; then
-                notice "IP access uses a self-signed certificate."
-                notice "Your browser will warn you. Verify the fingerprint before signing in."
                 break
             fi
             problem "Could not find the server’s IP address. Enter your panel address."

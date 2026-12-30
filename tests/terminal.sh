@@ -80,3 +80,8 @@ grep -q 'Finishing setup' "$tmp/screen"
 grep -q '✓  Installing required software' "$tmp/screen"
 if grep -Eq 'private-package|dpkg|pmstatus|dlstatus' "$tmp/screen"; then exit 1; fi
 echo "Required software progress checks passed"
+
+TERM=xterm NO_COLOR='' script -qec \
+    "bash -c 'source deploy/terminal.sh; notice Important'" /dev/null > "$tmp/notice"
+grep -Fq $'\033[1mImportant' "$tmp/notice"
+echo "Notice brightness checks passed"

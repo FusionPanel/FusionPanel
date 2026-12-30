@@ -12,6 +12,9 @@ nft() { printf '%s' "$mock_rules"; }
 server_ipv4() { echo 192.0.2.1; }
 screen=$(read_domain <<< "panel.test")
 grep -Fq "Panel address (example: panel.example.com)" <<< "$screen"
+grep -Fq "Leave this blank and press Enter" <<< "$screen"
+grep -Fq "in your browser using 192.0.2.1" <<< "$screen"
+grep -Fq "security warning" <<< "$screen"
 if grep -qi domain <<< "$screen"; then exit 1; fi
 read_domain <<< ""
 [[ $domain == 192.0.2.1 ]]

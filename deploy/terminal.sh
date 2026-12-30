@@ -62,7 +62,7 @@ detail() {
 notice() {
     local line
     while IFS= read -r line; do
-        printf '  %s│%s  %s%s%s\n' "$blue" "$reset" "$muted" "$line" "$reset"
+        printf '  %s│%s  %s%s%s\n' "$blue" "$reset" "$bright" "$line" "$reset"
     done < <(fold -s -w "$((width>10 ? width-1 : 10))" <<< "$1")
 }
 option() { printf '  %s│%s  %s[%s]%s  %s\n' "$blue" "$reset" "$gold" "$1" "$reset" "$2"; }
