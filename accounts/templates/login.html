@@ -3,6 +3,7 @@
 {% block title %}{% translate "Sign in" %} · FusionPanel{% endblock %}
 {% block content %}
 <section class="login">
+<img class="brand" src="/assets/fusionpanel-logo-512.png" alt="FusionPanel" width="128" height="128">
 <small>{% translate "Administrator access" %}</small>
 <h1>{% translate "Sign in" %}</h1>
 <form method="post">{% csrf_token %}

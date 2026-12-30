@@ -1,18 +1,23 @@
+![FusionPanel](assets/fusionpanel-logo-512.png)
+
 # FusionPanel
 
 Development foundation for the [approved specification](FusionPanel-SPEC.md).
 No production deployment or VPN control is enabled.
 
-## Public installation (planned)
+## Install from GitHub
 
-After the repository is public and a stable release is published, the
-English bootstrap will use the latest stable release by default.
+Run this command in your home directory on Ubuntu 26.04. It requires
+public access to the repository and replaces any existing install.sh there.
 
 ```sh
 curl -fsSLo install.sh https://raw.githubusercontent.com/FusionPanel/FusionPanel/main/install.sh && sudo bash install.sh
 ```
 
-Stable installation is unavailable until that release exists.
+The installer defaults to the latest stable release. Until the first stable
+release is published, answer y to install the development build from main.
+Updates keep the selected channel. No local checkout or Git client is needed.
+Run `fusionpanel` after installation to see your URL and service status.
 
 ## Development installation and updates
 
