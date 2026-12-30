@@ -33,11 +33,12 @@ fusionpanel
 ```
 
 Run the installer from an interactive terminal. For this preview, use a
-public DNS name pointing to the server. Confirm the suggested hostname or
-enter another name. Confirm the Let's Encrypt agreement and optionally
-supply a certificate contact email. The installer prompts for the first
-administrator if none is active. Password entry is hidden. Save the chosen
-username and password. The panel requires HTTPS and no default login exists.
+public DNS name pointing to the server. Enter the domain without a scheme or
+port and optionally supply a certificate contact email. Choose the first
+administrator username and password before confirming the Let's Encrypt
+agreement and setup. Password entry is hidden. Updates reuse the saved
+domain and active administrator. Detailed installation output is kept
+under /var/log/fusionpanel with root-only access. The panel requires HTTPS and no default login exists.
 
 Open the printed HTTPS URL. Sign in to review the database connection,
 administrator count and running revision. Use **فارسی** to switch languages.

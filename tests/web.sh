@@ -3,17 +3,16 @@
 set -eu
 cd "$(dirname "$0")/.."
 source deploy/web.sh
-hostname() { echo panel.test; }
+source deploy/terminal.sh
+source deploy/setup.sh
 getent() { [[ $2 == panel.test ]]; }
 ss() { return 0; }
 ufw() { echo "Status: $state"; }
 nft() { printf '%s' "$mock_rules"; }
-# Exercise the prompt only when a saved domain is absent.
-if [[ ! -r /etc/fusionpanel/domain ]]; then
-    read_domain <<< $'PANEL.TEST\ny\n'
-    [[ $domain == panel.test ]]
-    if read_domain <<< 'panel.test;bad'; then exit 1; fi
-fi
+read_domain <<< $'\npanel.test;bad\nPANEL.TEST\n\n'
+[[ $domain == panel.test ]]
+read_admin <<< $'operator\nshort\nTest-phrase-only\nTest-phrase-only'
+[[ $admin_name == operator && $admin_secret == Test-phrase-only ]]
 state=inactive
 mock_rules=''
 web_preflight

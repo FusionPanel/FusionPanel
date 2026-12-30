@@ -19,35 +19,40 @@ flock -n 9 || { echo "Another installation is running." >&2; exit 1; }
 source "$source_dir/deploy/web.sh"
 # shellcheck source=deploy/terminal.sh
 source "$source_dir/deploy/terminal.sh"
-started=$SECONDS
+# shellcheck source=deploy/setup.sh
+source "$source_dir/deploy/setup.sh"
+pg() { runuser -u postgres -- "$@"; }
+admins=0
+if [[ -f /etc/fusionpanel/domain ]]; then
+    banner "Update"
+else
+    banner "Setup"
+fi
+system_summary
+web_preflight
+if [[ -f /etc/fusionpanel/panel.env ]] && command -v psql >/dev/null; then
+    if [[ $(pg psql -XAt -d postgres -c "SELECT 1 FROM pg_database WHERE datname='fusionpanel'" 2>/dev/null) == 1 ]] &&
+       [[ $(pg psql -XAt -d fusionpanel -c "SELECT to_regclass('accounts_paneluser')" 2>/dev/null) == accounts_paneluser ]]; then
+        admins=$(pg psql -XAt -d fusionpanel -c "SELECT count(*) FROM accounts_paneluser WHERE is_superuser AND is_active")
+    elif [[ -f /etc/fusionpanel/domain ]]; then
+        problem "Cannot reach the existing accounts. Check the database and retry."
+        exit 1
+    fi
+fi
+collect_setup
+section "Setting up FusionPanel"
 install -d -m 0700 /var/log/fusionpanel
 install_log=$(mktemp /var/log/fusionpanel/setup.XXXXXXXX)
-current_step=Setup
-# shellcheck disable=SC2329 # EXIT trap
-finish() {
-    local rc=$?
-    if (( rc )); then
-        problem "Setup stopped during $current_step."
-        printf '  Diagnostics   %s\n' "$install_log" >&2
-    fi
-}
-trap finish EXIT
-if [[ -f /etc/fusionpanel/domain ]]; then banner "Update"; else banner "Setup"; fi
-detail Build "$channel  ·  ${revision:0:8}"
-detail Log "$install_log"
-step 1 "Server and domain"
-web_preflight
-read_domain
-done_line "Domain resolved  ·  $domain"
-step 2 "Ubuntu packages"
+start_progress
+progress "Preparing the server" "Check the server's internet connection and free space."
 packages=(python3-venv postgresql curl nginx certbot openssl)
 if ! dpkg-query -W -f='${db:Status-Status}\n' "${packages[@]}" 2>/dev/null | grep -cx installed | grep -qx "${#packages[@]}"; then
-    run_task "Refresh package list" apt-get update
-    run_task "Install system packages" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "${packages[@]}"
-else
-    done_line "Required packages already installed"
+    progress "Updating the software list" "Check the internet connection and try again."
+    apt-get update
+    progress "Installing required software" "Check available disk space and try again."
+    env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "${packages[@]}"
 fi
-step 3 "Application files"
+progress "Preparing FusionPanel" "Check your internet connection and retry."
 base=/opt/fusionpanel
 config=/etc/fusionpanel/panel.env
 unit=/etc/systemd/system/fusionpanel.service
@@ -69,16 +74,13 @@ release=$base/releases/$revision
 if [[ ! -f $release/.ready ]]; then
     install -d -m 0755 "$release"
     cp -R "$source_dir/." "$release/"
-    run_task "Prepare Python environment" python3 -m venv "$release/.venv"
-    run_task "Download and install dependencies" "$release/.venv/bin/python" -m pip install --disable-pip-version-check --only-binary=:all: -r "$release/requirements.txt"
-    run_task "Check dependencies" "$release/.venv/bin/python" -m pip check
+    python3 -m venv "$release/.venv"
+    "$release/.venv/bin/python" -m pip install --disable-pip-version-check --only-binary=:all: -r "$release/requirements.txt"
+    "$release/.venv/bin/python" -m pip check
     touch "$release/.ready"
-else
-    done_line "Release already prepared"
 fi
-step 4 "Database"
-run_task "Start PostgreSQL" systemctl enable --now postgresql
-pg() { runuser -u postgres -- "$@"; }
+progress "Preparing your data" "Check the database service before trying again."
+systemctl enable --now postgresql
 if [[ $(pg psql -XAtc "SELECT 1 FROM pg_roles WHERE rolname='fusionpanel'") != 1 ]]; then
     pg createuser --no-superuser --no-createdb --no-createrole fusionpanel
 fi
@@ -90,31 +92,24 @@ manage() {
         --property=EnvironmentFile="$config" --working-directory="$release" \
         "$release/.venv/bin/python" manage.py "$@"
 }
-run_task "Check configuration" manage check
-run_task "Check schema" manage makemigrations --check --dry-run
+manage check
+manage makemigrations --check --dry-run
 if ! manage migrate --check; then
     backup=/var/backups/fusionpanel/$(date -u +%Y%m%dT%H%M%SZ)
     install -d -m 0700 "$backup"
     cp "$config" "$backup/"
     pg pg_dump -Fc fusionpanel > "$backup/database.dump"
     detail Backup "$backup"
-    run_task "Apply migrations" manage migrate --noinput
+    manage migrate --noinput
 fi
 manage migrate --check
-done_line "Database is up to date"
 
-step 5 "Administrator"
-admins=$(pg psql -XAt -d fusionpanel -c "SELECT count(*) FROM accounts_paneluser WHERE is_superuser AND is_active")
 if [[ $admins == 0 ]]; then
-    notice "Create your sign-in. Passwords stay hidden as you type."
-    systemd-run --quiet --wait --pty --collect --uid=fusionpanel \
-        --property=EnvironmentFile="$config" --working-directory="$release" \
-        "$release/.venv/bin/python" manage.py createsuperuser
-    done_line "Administrator created"
-else
-    done_line "Existing administrator retained"
+    progress "Creating your administrator account" "Check the username and choose a strong, unique password."
+    printf '%s\n%s\n' "$admin_name" "$admin_secret" | manage bootstrap_admin
+    unset admin_secret
 fi
-step 6 "Panel service"
+progress "Starting FusionPanel" "The panel did not start. Check the setup log before retrying."
 
 activate() {
     printf 'FUSION_DOMAIN=%s\nFUSION_REVISION=%s\nFUSION_CHANNEL=%s\n' \
@@ -122,9 +117,9 @@ activate() {
     ln -sfn "$1" "$base/current.new"
     mv -Tf "$base/current.new" "$base/current"
     install -m 0644 "$1/deploy/fusionpanel.service" "$unit"
-    run_task "Load service configuration" systemctl daemon-reload
-    run_task "Enable automatic startup" systemctl enable fusionpanel
-    run_task "Start FusionPanel" systemctl restart fusionpanel
+    systemctl daemon-reload
+    systemctl enable fusionpanel
+    systemctl restart fusionpanel
 }
 previous=$(readlink "$base/current" || true)
 if [[ $previous != "$release" ]] ||
@@ -135,10 +130,13 @@ fi
 for _ in {1..20}; do
     if [[ $(curl -s --max-time 2 --unix-socket /run/fusionpanel/web.sock -o /dev/null -w '%{http_code}' http://localhost/api/v1/) == 403 ]]; then
         echo "$channel" > /etc/fusionpanel/channel
-        done_line "API authentication check passed"
-        step 7 "HTTPS and browser access"
+        progress "Securing your panel" "Check that your domain points here and that ports 80 and 443 are reachable."
         enable_web
-        banner "Ready  ·  $((SECONDS-started))s"
+        complete_step
+        trap - EXIT
+        finish_progress
+        banner "Ready"
+        if [[ -n ${admin_name:-} ]]; then detail Username "$admin_name"; fi
         detail Browser "https://$domain/"
         detail Terminal "fusionpanel"
         printf '\n'

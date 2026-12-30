@@ -9,7 +9,7 @@ if (( EUID != 0 )); then
 fi
 
 # Public bootstrap. A private development checkout uses the operator's SSH key.
-printf '\n  ///  FusionPanel   Release selection\n\n  Checking GitHub for updates...\n'
+printf '\n  FusionPanel  ·  Checking for updates…\n'
 channel=auto
 if [[ -f /etc/fusionpanel/channel ]]; then
     channel=$(cat /etc/fusionpanel/channel)
@@ -55,7 +55,7 @@ else
 fi
 revision=$(fetch "$api/commits/$ref" | python3 -c 'import json,sys; print(json.load(sys.stdin)["sha"])')
 [[ $revision =~ ^[0-9a-f]{40}$ ]] || exit 1
-printf '  Downloading %s build %.8s...\n' "$channel" "$revision"
+printf '  Downloading FusionPanel…\n'
 fetch "$api/tarball/$revision" -o "$stage/source.tar.gz"
 mkdir "$stage/source"
 tar -xzf "$stage/source.tar.gz" -C "$stage/source" --strip-components=1 --no-same-owner

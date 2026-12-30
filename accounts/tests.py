@@ -65,3 +65,26 @@ class BrowserTests(TestCase):
         self.assertContains(response, "ورود")
         self.client.force_login(self.admin)
         self.assertContains(self.client.get("/"), "نمای کلی")
+
+
+class BootstrapTests(TestCase):
+    def create_admin(self, password):
+        from io import StringIO
+        from unittest.mock import patch
+
+        from django.core.management import call_command
+
+        with patch("sys.stdin", StringIO(f"operator\n{password}\n")):
+            call_command("bootstrap_admin")
+
+    def test_first_admin_only(self):
+        from django.core.management.base import CommandError
+
+        with self.assertRaises(CommandError):
+            self.create_admin("password")
+        self.create_admin("Example-test-phrase-444!")
+        user = PanelUser.objects.get()
+        self.assertTrue(user.is_superuser and user.is_staff)
+        self.assertTrue(user.check_password("Example-test-phrase-444!"))
+        with self.assertRaises(CommandError):
+            self.create_admin("Replacement-only-555!")
