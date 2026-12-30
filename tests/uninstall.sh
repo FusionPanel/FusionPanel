@@ -23,6 +23,7 @@ for cmd in systemctl nginx runuser; do ln -s stub "$tmp/bin/$cmd"; done
 for reply in '' n no UNINSTALL; do
     bash "$tmp/maintenance.sh" 99 <<< "$reply" > "$tmp/screen"
     grep -qF 'Are you sure? [y/N]' "$tmp/screen"
+    if grep -Eq "No backup|This deletes|Uninstall FusionPanel" "$tmp/screen"; then exit 1; fi
     grep -q 'Cancelled' "$tmp/screen"
     [[ ! -e $calls ]]
 done

@@ -724,8 +724,6 @@ def manage(config):
     changed = edit(config) if action == 4 else config
     if action in (4, 5, 7):
         print("     The selected service will be restarted.")
-    if action == 8:
-        print(f"\n     This deletes {config['name']} settings and keys. No backup will be made.")
     if ask("Are you sure?", "y/N").lower() not in ("y", "yes"):
         print("\n     Cancelled.")
         return

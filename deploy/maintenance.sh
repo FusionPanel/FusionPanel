@@ -18,13 +18,10 @@ backup() {
 }
 
 uninstall() {
-    section "Uninstall FusionPanel"
     if compgen -G '/etc/fusionpanel/services/*/settings.json' >/dev/null; then
         problem "Remove your VPN services first. Use options 1, 2 or 3."
         return 1
     fi
-    printf '\n  This deletes all panel accounts, data and settings.\n'
-    printf '  No backup will be made.\n'
     confirm || { notice "Cancelled."; return 0; }
 
     # Check the application schema and owner before stopping anything.
