@@ -51,7 +51,7 @@ requirements() {
     getent ahosts archive.ubuntu.com >/dev/null || { problem "Cannot resolve Ubuntu package servers."; return 1; }
     if ! installed; then
         if port_busy 80; then problem "HTTP port 80 is in use."; return 1; fi
-        if port_busy 443; then notice "Choose a different HTTPS port during setup."; fi
+        if port_busy 443; then notice "Choose a different panel port during setup."; fi
     fi
     check_firewall || return 1
     notice "✓ System, storage, DNS and firewall checks passed."
@@ -82,7 +82,7 @@ panel_settings() {
     local item='' desired=''
     section "Panel settings"
     option 1 "Change address"
-    option 2 "Change HTTPS port"
+    option 2 "Change Panel Port"
     option 3 "Check certificate and renewal"
     option 4 "Switch update channel"
     option 0 Back

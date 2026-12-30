@@ -23,7 +23,7 @@ offers the development build. No email, Git checkout or GitHub login is required
 1. Choose **2** to check the host, or **1** to install the panel. **0** exits.
 2. Enter a domain that points here, or leave it blank to use the server's
    outbound IPv4 address. On a server behind NAT this address might be private.
-3. Choose the HTTPS port (443 by default), enter the administrator username,
+3. Choose the panel port (443 by default), enter the administrator username,
    and enter the password twice. Passwords are hidden.
 4. Review the summary. Choose **1** to continue, **2** to edit or **0** to cancel.
 5. Open the printed URL. With a domain, the installer uses Let's Encrypt.
@@ -35,7 +35,7 @@ offers the development build. No email, Git checkout or GitHub login is required
 6. Press Enter to return to management. The web panel runs with no VPN
    protocols installed. Add each service separately.
 
-Ensure port 80 and your selected HTTPS port are reachable. The installer
+Ensure port 80 and your selected panel port are reachable. The installer
 preserves SSH, handles active UFW for the panel and stops for an unfamiliar
 nftables policy. Provider firewall settings remain outside FusionPanel.
 The domain certificate uses Certbot's webroot challenge and renewal timer.

@@ -147,7 +147,7 @@ in plain language. Opening a service requires a verified safe policy.
   On a fresh host offer 1 Install FusionPanel, 2 Check system requirements,
   0 Exit. Keep checks read-only. Support narrow SSH terminals and NO_COLOR.
 - Ask for an optional panel domain (no hostname default), configurable
-  HTTPS port (443 by default) and administrator username and hidden password
+  panel port (443 by default) and administrator username and hidden password
   with confirmation. No email for installation, certificates or the first
   administrator. Keep optional customer contact details separate. Use
   Let's Encrypt for public DNS and a verifiable certificate for IP access.

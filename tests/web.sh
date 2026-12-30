@@ -12,10 +12,7 @@ nft() { printf '%s' "$mock_rules"; }
 server_ipv4() { echo 192.0.2.1; }
 screen=$(read_domain <<< "panel.test")
 grep -Fq "Panel address (example: panel.example.com)" <<< "$screen"
-grep -Fq "Leave this blank and press Enter" <<< "$screen"
-grep -Fq "in your browser using 192.0.2.1" <<< "$screen"
-grep -Fq "security warning" <<< "$screen"
-if grep -qi domain <<< "$screen"; then exit 1; fi
+grep -Fq "If you don't want to use a domain for the panel, just press Enter." <<< "$screen"
 read_domain <<< ""
 [[ $domain == 192.0.2.1 ]]
 read_domain <<< $'panel.test;bad\nPANEL.TEST'
@@ -27,6 +24,7 @@ review=$(
     web_preflight() { :; }
     collect_setup <<< $'panel.test\n443\noperator\nTest-phrase-only\nTest-phrase-only\n1'
 )
+grep -Fq 'Panel Port [443]' <<< "$review"
 grep -Eq 'Username.*operator' <<< "$review"
 if grep -Eq 'Sign-in|Continuing accepts|Test-phrase-only' <<< "$review"; then exit 1; fi
 state=inactive
@@ -52,7 +50,7 @@ panel_port=443
 site=$(render_site https)
 grep -Fq "https://panel.test\$request_uri" <<< "$site"
 if grep -q 'https://panel.test:443' <<< "$site"; then exit 1; fi
-echo "HTTPS port checks passed"
+echo "panel port checks passed"
 
 # Simulate a leftover default server, another owner and a custom Nginx site.
 (

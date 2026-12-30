@@ -9,9 +9,7 @@ read_domain() {
     local address
     address=$(server_ipv4 || true)
     if [[ -n $address ]]; then
-        notice "No panel address? Leave this blank and press Enter."
-        notice "You’ll open the panel in your browser using $address."
-        notice "Your browser will show a security warning because it can’t verify the panel’s certificate."
+        notice "If you don't want to use a domain for the panel, just press Enter."
     fi
     while true; do
         ask "Panel address (example: panel.example.com)" domain || return 1
@@ -35,7 +33,7 @@ read_domain() {
 read_port() {
     local value=''
     while true; do
-        ask "HTTPS port [$old_port]" value || return 1
+        ask "Panel Port [$old_port]" value || return 1
         panel_port=${value:-$old_port}
         if [[ ! $panel_port =~ ^[1-9][0-9]{0,4}$ ]] || (( panel_port > 65535 || panel_port == 80 )); then
             problem "Use a port from 1 to 65535. Port 80 is reserved."
