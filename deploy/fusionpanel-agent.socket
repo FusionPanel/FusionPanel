@@ -1,0 +1,13 @@
+[Unit]
+Description=FusionPanel local service status
+
+[Socket]
+ListenStream=/run/fusionpanel-agent.sock
+SocketMode=0660
+SocketGroup=fusionpanel
+Accept=yes
+MaxConnections=8
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

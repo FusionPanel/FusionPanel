@@ -64,6 +64,10 @@ finish_uninstall() {
     fi
     rm -f -- /var/lib/fusionpanel/managed-nginx
     if [[ -e /etc/systemd/system/fusionpanel.service ]]; then systemctl disable --quiet fusionpanel; fi
+    if [[ -f /etc/systemd/system/fusionpanel-agent.socket ]]; then
+        systemctl disable --now --quiet fusionpanel-agent.socket
+        rm -f /etc/systemd/system/fusionpanel-agent{.socket,@.service}
+    fi
     rm -f -- "$site.removing" "$site.prev" /etc/nginx/fusionpanel-proxy.conf \
         /etc/systemd/system/fusionpanel.service \
         /etc/letsencrypt/renewal-hooks/deploy/fusionpanel

@@ -45,8 +45,26 @@ msgstr "وارد شده با حساب"
 msgid "Username"
 msgstr "نام کاربری"
 
-msgid "VPN management is unavailable in this release."
-msgstr "مدیریت VPN در این نسخه در دسترس نیست."
-
 msgid "VPN services"
 msgstr "سرویس‌های VPN"
+
+msgid "Running"
+msgstr "در حال اجرا"
+
+msgid "Inactive"
+msgstr "غیرفعال"
+
+msgid "Failed"
+msgstr "خطا"
+
+msgid "Starting"
+msgstr "در حال راه‌اندازی"
+
+msgid "Stopping"
+msgstr "در حال توقف"
+
+msgid "Unknown"
+msgstr "نامشخص"
+
+msgid "Status unavailable. Refresh the page to try again."
+msgstr "وضعیت در دسترس نیست. برای تلاش دوباره صفحه را بازخوانی کنید."

@@ -144,9 +144,18 @@ unique username, password hash, active and privilege flags, groups and
 permissions. Apply it before adding any foreign keys to settings.AUTH_USER_MODEL.
 No VPN password or customer authorization is inferred from panel credentials.
 
-Next implement a typed Unix socket agent with peer checks, rejected unknown
-operations, atomic validation and failure tests. Before protocol integration,
-review separate migrations for these boundaries.
+The overview reads service status through a systemd-activated local Unix
+socket. Only the panel account can request the fixed status operation.
+The agent runs without root privileges and cannot change VPN settings.
+Running means systemd reports an active unit. It does not establish that a
+client can connect. Inactive includes services that have never been installed.
+Operators can also use `GET /api/v1/services/` with a panel session. The API
+returns a service-state map or HTTP 503 when the agent is unavailable.
+Refresh the overview to check again. If the agent is unavailable, the page
+keeps the installation summary and displays a warning.
+
+Next add validated configuration changes with atomic application and rollback.
+Before protocol integration, review separate migrations for these boundaries.
 
 * Node owns Endpoint bindings. Enforce unique node, address, transport and
   port combinations and check wildcard overlaps at runtime. AccessPoint

@@ -13,6 +13,17 @@
 <dt>{% translate "Revision" %}</dt><dd dir="ltr">{{ revision|default:"—" }}</dd>
 </dl>
 </section>
-<section><h2>{% translate "VPN services" %}</h2>
-<p>{% translate "VPN management is unavailable in this release." %}</p></section>
+<section>
+<h2>{% translate "VPN services" %}</h2>
+{% if services %}
+<dl class="services">
+{% for name, state, label in services %}
+<dt><bdi dir="ltr">{{ name }}</bdi></dt>
+<dd class="{{ state }}">{{ label }}</dd>
+{% endfor %}
+</dl>
+{% else %}
+<p role="alert">{% translate "Status unavailable. Refresh the page to try again." %}</p>
+{% endif %}
+</section>
 {% endblock %}

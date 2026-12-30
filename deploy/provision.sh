@@ -128,7 +128,18 @@ activate() {
     ln -sfn "$1" "$base/current.new"
     mv -Tf "$base/current.new" "$base/current"
     install -m 0644 "$1/deploy/fusionpanel.service" "$unit"
-    systemctl daemon-reload
+    if [[ -f $1/deploy/fusionpanel-agent.socket ]]; then
+        install -m 0644 "$1"/deploy/fusionpanel-agent{.socket,@.service} /etc/systemd/system/
+        systemctl daemon-reload
+        systemctl enable --now fusionpanel-agent.socket
+    else
+        # Rollback to a release without the status agent.
+        if [[ -f /etc/systemd/system/fusionpanel-agent.socket ]]; then
+            systemctl disable --now fusionpanel-agent.socket
+            rm -f /etc/systemd/system/fusionpanel-agent{.socket,@.service}
+        fi
+        systemctl daemon-reload
+    fi
     systemctl enable fusionpanel
     systemctl restart fusionpanel
 }

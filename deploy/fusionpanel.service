@@ -6,6 +6,7 @@ Wants=postgresql.service
 [Service]
 User=fusionpanel
 Group=www-data
+SupplementaryGroups=fusionpanel
 WorkingDirectory=/opt/fusionpanel/current
 EnvironmentFile=/etc/fusionpanel/panel.env
 EnvironmentFile=/etc/fusionpanel/web.env

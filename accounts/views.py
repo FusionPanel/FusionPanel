@@ -7,6 +7,11 @@ from django.core.exceptions import ValidationError
 from django.shortcuts import render
 from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
+from rest_framework.decorators import api_view
+from rest_framework.exceptions import PermissionDenied
+from rest_framework.response import Response
+
+from vpn.status import SERVICES, State, snapshot
 
 from .models import PanelUser
 
@@ -30,8 +35,32 @@ class OperatorLogin(LoginView):
 @never_cache
 @user_passes_test(is_operator)
 def dashboard(request):
+    states = snapshot()
+    labels = {
+        State.RUNNING: _("Running"),
+        State.INACTIVE: _("Inactive"),
+        State.FAILED: _("Failed"),
+        State.STARTING: _("Starting"),
+        State.STOPPING: _("Stopping"),
+        State.UNKNOWN: _("Unknown"),
+    }
     return render(request, "dashboard.html", {
+        "services": [
+            (SERVICES[key], state.value, labels[state])
+            for key, state in (states or {}).items()
+        ],
         "operators": PanelUser.objects.filter(is_active=True, is_superuser=True).count(),
         "revision": os.environ.get("FUSION_REVISION", "")[:10],
         "channel": os.environ.get("FUSION_CHANNEL", ""),
     })
+
+
+@never_cache
+@api_view(["GET"])
+def service_status(request):
+    if not is_operator(request.user):
+        raise PermissionDenied
+    states = snapshot()
+    if states is None:
+        return Response({"detail": "Status unavailable."}, status=503)
+    return Response({"services": states})

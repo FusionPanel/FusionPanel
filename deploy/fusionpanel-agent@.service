@@ -1,0 +1,17 @@
+[Unit]
+Description=FusionPanel local status request
+
+[Service]
+DynamicUser=yes
+User=fp-status
+WorkingDirectory=/opt/fusionpanel/current
+ExecStart=/usr/bin/python3 -B -m vpn.agent
+StandardInput=socket
+StandardOutput=journal
+RuntimeMaxSec=5
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+RestrictAddressFamilies=AF_UNIX
