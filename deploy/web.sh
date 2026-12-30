@@ -1,11 +1,37 @@
 #!/usr/bin/env bash
+# Only accept the unmodified Ubuntu default site, never a custom virtual host.
+default_nginx_only() {
+    local changes
+    [[ /etc/nginx/sites-enabled/default -ef /etc/nginx/sites-available/default ]] || return 1
+    changes=$(dpkg --verify nginx-common 2>&1) || return 1
+    [[ -z $changes ]] || return 1
+    nginx -T 2>/dev/null | awk '
+        /^# configuration file / {
+            if ($4 == "/etc/nginx/sites-enabled/default:") found=1
+            else if ($4 != "/etc/nginx/nginx.conf:" && $4 != "/etc/nginx/mime.types:") other=1
+        }
+        END {exit !(found && !other)}'
+}
+
+# Earlier builds installed Nginx before the ownership marker was introduced.
+legacy_panel_nginx() {
+    [[ -d /var/lib/fusionpanel/acme && -f /etc/nginx/conf.d/fusionpanel.conf.prev &&
+       ! -f /etc/nginx/conf.d/fusionpanel.conf && -r /var/log/apt/history.log ]] || return 1
+    awk '
+        /^Commandline:/ {panel=($0 == "Commandline: apt-get install -y --no-install-recommends python3-venv postgresql curl nginx certbot openssl")}
+        /^Install: / && /[ ,]nginx:/ {ours=panel}
+        END {exit !ours}' /var/log/apt/history.log
+}
+
 port_busy() {
     local listeners
     listeners=$(ss -H -lntp "sport = :$1") || return 0
     [[ -n $listeners ]] || return 1
-    if [[ ( -f /etc/nginx/conf.d/fusionpanel.conf || ( $1 == 80 && -f /var/lib/fusionpanel/managed-nginx ) ) &&
-          ( $1 == 80 || $1 == "${old_port:-443}" ) ]] &&
-        ! grep -qv nginx <<< "$listeners"; then return 1; fi
+    if grep -qv '"nginx",' <<< "$listeners"; then return 0; fi
+    if [[ -f /etc/nginx/conf.d/fusionpanel.conf && ( $1 == 80 || $1 == "${old_port:-443}" ) ]]; then
+        return 1
+    fi
+    if [[ $1 == 80 ]] && default_nginx_only; then return 1; fi
     return 0
 }
 
@@ -73,6 +99,9 @@ enable_web() {
     local -a trust=()
     local previous_port=443
     if [[ -f /etc/fusionpanel/port ]]; then previous_port=$(cat /etc/fusionpanel/port); fi
+    if legacy_panel_nginx && default_nginx_only; then
+        touch /var/lib/fusionpanel/managed-nginx
+    fi
     install -d -m 0755 /var/lib/fusionpanel/acme
     install -m 0644 "$release/deploy/proxy.conf" /etc/nginx/fusionpanel-proxy.conf
     systemctl enable --now nginx

@@ -2,6 +2,8 @@
 set -euo pipefail
 # shellcheck source=deploy/terminal.sh
 source "$(dirname "$0")/terminal.sh"
+# shellcheck source=deploy/web.sh
+source "$(dirname "$0")/web.sh"
 cd /
 umask 077
 backup_root=/var/backups/fusionpanel
@@ -45,6 +47,11 @@ uninstall() {
         problem "Could not remove FusionPanel. The database was kept."
         return 1
     fi
+    if [[ -f /var/lib/fusionpanel/managed-nginx ]] && default_nginx_only; then
+        systemctl disable --now --quiet nginx
+    fi
+    rm -f -- /var/lib/fusionpanel/managed-nginx
+    rmdir /var/lib/fusionpanel/acme /var/lib/fusionpanel 2>/dev/null || true
     systemctl disable --quiet fusionpanel
     rm -f -- "$site.removing" "$site.prev" /etc/nginx/fusionpanel-proxy.conf \
         /etc/systemd/system/fusionpanel.service /usr/local/bin/fusionpanel \

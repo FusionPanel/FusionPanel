@@ -7,6 +7,10 @@ trap 'rm -rf -- "$tmp"' EXIT
 mkdir -p "$tmp"/{bin,run,etc/nginx/conf.d,etc/fusionpanel,opt/fusionpanel,var/backups/fusionpanel}
 touch "$tmp"/{etc/nginx/conf.d/fusionpanel.conf,etc/fusionpanel/panel.env,var/backups/fusionpanel/prior}
 cp deploy/terminal.sh "$tmp/"
+# shellcheck disable=SC2016 # Evaluate shared in the fixture.
+printf 'default_nginx_only() { [[ ${shared:-no} == no ]]; }\n' > "$tmp/web.sh"
+mkdir -p "$tmp/var/lib/fusionpanel/acme"
+touch "$tmp/var/lib/fusionpanel/managed-nginx"
 sed -E "s#/(etc|opt|usr|var|run)/#$tmp/\1/#g" deploy/maintenance.sh > "$tmp/maintenance.sh"
 export PATH="$tmp/bin:$PATH" calls="$tmp/calls"
 cat > "$tmp/bin/stub" <<'MOCK'
@@ -37,4 +41,11 @@ grep -qx -- '-u fusionpanel -- dropdb --maintenance-db=postgres fusionpanel' "$c
 if grep -q pg_dump "$calls"; then exit 1; fi
 [[ ! -e $tmp/etc/fusionpanel && ! -e $tmp/opt/fusionpanel ]]
 [[ $(ls "$tmp/var/backups/fusionpanel") == prior ]]
+grep -qx 'disable --now --quiet nginx' "$calls"
+[[ ! -e $tmp/var/lib/fusionpanel ]]
+mkdir -p "$tmp/etc/fusionpanel" "$tmp/opt/fusionpanel" "$tmp/var/lib/fusionpanel"
+touch "$tmp/etc/fusionpanel/panel.env" "$tmp/etc/nginx/conf.d/fusionpanel.conf" "$tmp/var/lib/fusionpanel/managed-nginx"
+: > "$calls"
+shared=yes bash "$tmp/maintenance.sh" 99 <<< y
+if grep -q 'disable .*nginx' "$calls"; then exit 1; fi
 echo 'Uninstall checks passed'

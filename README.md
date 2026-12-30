@@ -54,7 +54,9 @@ No new backup is made. Use option 8 first if you want a backup. Remove
 managed VPN services first. Removing a service deletes its managed settings
 and keys. At “Are you sure?” press Enter to cancel or type y to confirm.
 Existing backups, separately managed certificates and shared packages stay
-in place. Protect /var/backups/fusionpanel and copy
+in place. The installer can reuse Ubuntu’s unmodified default Nginx site.
+Uninstall stops Nginx only when FusionPanel installed it and only that
+default site remains. Protect /var/backups/fusionpanel and copy
 backups off-host. Detailed logs are under /var/log/fusionpanel.
 
 ## VPN setup preview

@@ -40,3 +40,24 @@ site=$(render_site https)
 grep -Fq "https://panel.test\$request_uri" <<< "$site"
 if grep -q 'https://panel.test:443' <<< "$site"; then exit 1; fi
 echo "HTTPS port checks passed"
+
+# Simulate a leftover default server, another owner and a custom Nginx site.
+(
+    # Run independently of any panel site on the test machine.
+    # shellcheck source=deploy/web.sh
+    source <(sed 's|/etc/nginx/conf.d/fusionpanel.conf|/dev/null/absent|g' deploy/web.sh)
+    default_nginx_only() { [[ $stock == yes ]]; }
+    ss() { echo "$listener"; }
+    listener='LISTEN users:(("nginx",pid=12,fd=5))'
+    stock=yes
+    if port_busy 80; then exit 1; fi
+    stock=no
+    port_busy 80
+    stock=yes
+    listener='LISTEN users:(("apache2",pid=13,fd=6))'
+    port_busy 80
+    listener='LISTEN users:(("nginx",pid=12,fd=5))
+LISTEN users:(("apache2",pid=13,fd=6))'
+    port_busy 80
+)
+echo "HTTP listener checks passed"
