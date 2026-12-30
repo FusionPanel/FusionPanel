@@ -9,11 +9,13 @@ if (( EUID != 0 )); then
 fi
 
 # Public bootstrap. A private development checkout uses the operator's SSH key.
-cyan='' pink='' gold='' reset=''
+cyan='' pink='' reset=''
 if [[ -t 1 && ${TERM:-dumb} != dumb && -z ${NO_COLOR:-} ]]; then
-    cyan=$'\033[1;96m' pink=$'\033[1;95m' gold=$'\033[1;93m' reset=$'\033[0m'
+    cyan=$'\033[1;96m' pink=$'\033[1;95m' reset=$'\033[0m'
 fi
 printf '\n  %sFusion%sPanel%s  ·  Checking for updates…\n' "$cyan" "$pink" "$reset"
+action=menu
+if [[ ${1:-} == --apply ]]; then action=apply; shift; fi
 channel=auto
 if [[ -f /etc/fusionpanel/channel ]]; then
     channel=$(cat /etc/fusionpanel/channel)
@@ -44,10 +46,6 @@ if [[ $channel == auto || $channel == stable ]]; then
             fi
             # Distinguish an empty release history from an inaccessible repository.
             fetch "$api" -o "$stage/repository.json"
-            printf '\n  No stable release yet. The development build is for testing.\n'
-            printf '  %sInstall the development build? [y/N] ›%s ' "$gold" "$reset"
-            read -r answer
-            [[ $answer == [Yy] ]] || exit 1
             channel=development
             ref=main ;;
         *) echo "GitHub release lookup failed (HTTP $status)." >&2; exit 1 ;;
@@ -64,4 +62,8 @@ printf '  Downloading FusionPanel…\n'
 fetch "$api/tarball/$revision" -o "$stage/source.tar.gz"
 mkdir "$stage/source"
 tar -xzf "$stage/source.tar.gz" -C "$stage/source" --strip-components=1 --no-same-owner
-bash "$stage/source/deploy/provision.sh" "$revision" "$channel"
+if [[ $action == apply ]]; then
+    bash "$stage/source/deploy/provision.sh" "$revision" "$channel"
+else
+    bash "$stage/source/deploy/fusionpanel" --source "$revision" "$channel"
+fi

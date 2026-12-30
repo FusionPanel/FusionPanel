@@ -16,5 +16,4 @@ stage=$(mktemp -d)
 trap 'rm -rf -- "$stage"' EXIT
 umask 022
 git archive "$revision" | tar -x -C "$stage"
-echo "Installing FusionPanel $revision"
-sudo bash "$stage/deploy/provision.sh" "$revision" development
+sudo bash "$stage/deploy/fusionpanel" --source "$revision" development

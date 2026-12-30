@@ -1,67 +1,100 @@
 #!/usr/bin/env bash
-# Sourced by provision.sh
+port_busy() {
+    local listeners
+    listeners=$(ss -H -lntp "sport = :$1") || return 0
+    [[ -n $listeners ]] || return 1
+    if [[ ( -f /etc/nginx/conf.d/fusionpanel.conf || ( $1 == 80 && -f /var/lib/fusionpanel/managed-nginx ) ) &&
+          ( $1 == 80 || $1 == "${old_port:-443}" ) ]] &&
+        ! grep -qv nginx <<< "$listeners"; then return 1; fi
+    return 0
+}
+
 web_preflight() {
-    if [[ ! -e /etc/nginx/conf.d/fusionpanel.conf ]] &&
-        [[ -n $(ss -H -lnt '( sport = :80 or sport = :443 )') ]]; then
-        echo "Another service uses port 80 or 443. No web configuration was changed." >&2
-        exit 1
+    if port_busy 80 || port_busy "${panel_port:-443}"; then
+        problem "Another service uses a required web port. No configuration changed."
+        return 1
     fi
+    check_firewall
+}
+check_firewall() {
     firewall=open
     if command -v ufw >/dev/null && LC_ALL=C ufw status | grep -q '^Status: active'; then
         firewall=ufw
     else
         local rules
-        rules=$(nft list ruleset)
+        rules=$(nft list ruleset) || return 1
         if [[ -n $rules ]]; then
-            echo "An existing firewall policy needs review. No rules were changed." >&2
-            exit 1
+            problem "Existing firewall policy needs review. No rules were changed."
+            return 1
         fi
     fi
 }
 
-reload_site() {
-    local site=/etc/nginx/conf.d/fusionpanel.conf
+render_site() {
     local -a parts=("${release:?}/deploy/http.conf")
     if [[ $1 == https ]]; then parts+=("$release/deploy/https.conf"); fi
-    if [[ -f $site ]]; then cp "$site" "$site.prev"; else rm -f "$site.prev"; fi
-    sed "s/DOMAIN/${domain:?}/g" "${parts[@]}" > "$site.new"
+    local authority=${domain:?}
+    if [[ $panel_port != 443 ]]; then authority+=":$panel_port"; fi
+    sed "s/AUTHORITY/$authority/g;s/DOMAIN/$domain/g;s/PORT/$panel_port/g;s|CERTDIR|$cert_dir|g" "${parts[@]}"
+}
+
+reload_site() {
+    render_site "$1" > "$site.new"
     mv "$site.new" "$site"
-    if ! nginx -t || ! systemctl reload nginx; then
-        if [[ -f $site.prev ]]; then mv "$site.prev" "$site"; else rm -f "$site"; fi
-        echo "Nginx rejected the new configuration." >&2
-        return 1
+    nginx -t
+    systemctl reload nginx
+}
+
+issue_certificate() {
+    if [[ ${cert_mode:?} == ip ]]; then
+        cert_dir=/etc/fusionpanel/ip-$domain
+        install -d -m 0700 "$cert_dir"
+        if [[ ! -s $cert_dir/fullchain.pem ]] || ! openssl x509 -in "$cert_dir/fullchain.pem" -checkend 86400 -noout; then
+            openssl req -x509 -newkey rsa:3072 -nodes -days 365 -subj "/CN=$domain" \
+                -addext "subjectAltName=IP:$domain" -keyout "$cert_dir/privkey.pem" -out "$cert_dir/fullchain.pem"
+        fi
+        return
     fi
+    cert_dir=/etc/letsencrypt/live/fusionpanel
+    if [[ ! -f $cert_dir/fullchain.pem ]] || ! openssl x509 -in "$cert_dir/fullchain.pem" -noout -checkhost "$domain" | grep -q 'does match certificate'; then
+        cert_dir=/etc/letsencrypt/live/fusionpanel-$domain
+        reload_site http
+        certbot certonly --webroot -w /var/lib/fusionpanel/acme --non-interactive --agree-tos \
+            --register-unsafely-without-email --keep-until-expiring --cert-name "fusionpanel-$domain" -d "$domain"
+    fi
+    install -d /etc/letsencrypt/renewal-hooks/deploy
+    printf '#!/bin/sh\nnginx -t && systemctl reload nginx\n' > /etc/letsencrypt/renewal-hooks/deploy/fusionpanel
+    chmod 0755 /etc/letsencrypt/renewal-hooks/deploy/fusionpanel
+    systemctl enable --now certbot.timer
 }
 
 enable_web() {
-    local cert=/etc/letsencrypt/live/fusionpanel/fullchain.pem
+    local site=/etc/nginx/conf.d/fusionpanel.conf
+    local -a trust=()
+    local previous_port=443
+    if [[ -f /etc/fusionpanel/port ]]; then previous_port=$(cat /etc/fusionpanel/port); fi
     install -d -m 0755 /var/lib/fusionpanel/acme
     install -m 0644 "$release/deploy/proxy.conf" /etc/nginx/fusionpanel-proxy.conf
     systemctl enable --now nginx
     if [[ $firewall == ufw ]]; then
         ufw allow 80/tcp comment 'FusionPanel ACME'
-        ufw allow 443/tcp comment 'FusionPanel HTTPS'
+        ufw allow "$panel_port/tcp" comment 'FusionPanel HTTPS'
     fi
-    if [[ ! -f $cert ]]; then
-        reload_site http
-        local -a contact=(--register-unsafely-without-email)
-        if [[ -n ${email:-} ]]; then contact=(--email "$email"); fi
-        if ! certbot certonly --webroot -w /var/lib/fusionpanel/acme \
-            --non-interactive --agree-tos "${contact[@]}" --cert-name fusionpanel -d "$domain"; then
-            echo "Certificate request failed. Verify DNS (including IPv6) and port 80, then rerun the installer." >&2
-            return 1
-        fi
-    fi
-    LC_ALL=C openssl x509 -in "$cert" -noout -checkhost "$domain" | grep -q 'does match certificate'
+    if [[ -f $site ]]; then cp "$site" "$site.prev"; else rm -f "$site.prev"; fi
+    # shellcheck disable=SC2034 # read in the EXIT trap
+    rollback_site=$site
+    issue_certificate
     reload_site https
-    install -d /etc/letsencrypt/renewal-hooks/deploy
-    printf '#!/bin/sh\nnginx -t && systemctl reload nginx\n' > /etc/letsencrypt/renewal-hooks/deploy/fusionpanel
-    chmod 0755 /etc/letsencrypt/renewal-hooks/deploy/fusionpanel
-    systemctl enable --now certbot.timer
     progress "Checking browser access" "The sign-in page did not respond over HTTPS."
-    curl -fsS --retry 4 --retry-all-errors --max-time 8 --resolve "$domain:443:127.0.0.1" \
-        "https://$domain/login/" | grep 'name="password"' >/dev/null
+    if [[ ${cert_mode:?} == ip ]]; then trust=(--cacert "$cert_dir/fullchain.pem"); fi
+    curl -fsS --retry 4 --retry-all-errors --max-time 8 "${trust[@]}" --noproxy '*' \
+        --connect-to "$domain:$panel_port:127.0.0.1:$panel_port" "${panel_url:?}login/" | grep 'name="password"' >/dev/null
+    if [[ $firewall == ufw && $previous_port != "$panel_port" ]] &&
+        LC_ALL=C ufw show added | grep -Fx "ufw allow $previous_port/tcp comment 'FusionPanel HTTPS'" >/dev/null; then
+        ufw --force delete allow "$previous_port/tcp" comment 'FusionPanel HTTPS'
+    fi
     echo "$domain" > /etc/fusionpanel/domain
+    echo "$panel_port" > /etc/fusionpanel/port
     install -m 0755 "$release/deploy/fusionpanel" /usr/local/bin/fusionpanel
-
+    unset rollback_site
 }

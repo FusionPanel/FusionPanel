@@ -29,8 +29,7 @@ else
     banner "Setup"
 fi
 system_summary
-web_preflight
-if [[ -f /etc/fusionpanel/panel.env ]] && command -v psql >/dev/null; then
+if command -v psql >/dev/null; then
     if [[ $(pg psql -XAt -d postgres -c "SELECT 1 FROM pg_database WHERE datname='fusionpanel'" 2>/dev/null) == 1 ]] &&
        [[ $(pg psql -XAt -d fusionpanel -c "SELECT to_regclass('accounts_paneluser')" 2>/dev/null) == accounts_paneluser ]]; then
         admins=$(pg psql -XAt -d fusionpanel -c "SELECT count(*) FROM accounts_paneluser WHERE is_superuser AND is_active")
@@ -39,7 +38,7 @@ if [[ -f /etc/fusionpanel/panel.env ]] && command -v psql >/dev/null; then
         exit 1
     fi
 fi
-collect_setup
+collect_setup "${3:-}"
 section "Setting up FusionPanel"
 install -d -m 0700 /var/log/fusionpanel
 install_log=$(mktemp /var/log/fusionpanel/setup.XXXXXXXX)
@@ -50,6 +49,10 @@ if ! dpkg-query -W -f='${db:Status-Status}\n' "${packages[@]}" 2>/dev/null | gre
     progress "Updating the software list" "Check the internet connection and try again."
     apt-get update
     progress "Installing required software" "Check available disk space and try again."
+    if ! dpkg-query -W -f='${Status}' nginx 2>/dev/null | grep -q 'install ok installed'; then
+        install -d -m 0755 /var/lib/fusionpanel
+        touch /var/lib/fusionpanel/managed-nginx
+    fi
     env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "${packages[@]}"
 fi
 progress "Preparing FusionPanel" "Check your internet connection and retry."
@@ -71,9 +74,9 @@ if [[ ! -e $config ]]; then
 fi
 
 release=$base/releases/$revision
-if [[ ! -f $release/.ready ]]; then
+if [[ ! -f $release/.ready || ${3:-} == repair ]]; then
     install -d -m 0755 "$release"
-    cp -R "$source_dir/." "$release/"
+    if [[ ! $source_dir -ef $release ]]; then cp -R "$source_dir/." "$release/"; fi
     python3 -m venv "$release/.venv"
     "$release/.venv/bin/python" -m pip install --disable-pip-version-check --only-binary=:all: -r "$release/requirements.txt"
     "$release/.venv/bin/python" -m pip check
@@ -122,22 +125,27 @@ activate() {
     systemctl restart fusionpanel
 }
 previous=$(readlink "$base/current" || true)
-if [[ $previous != "$release" ]] ||
+if [[ -f /etc/fusionpanel/web.env ]]; then cp /etc/fusionpanel/web.env /etc/fusionpanel/web.env.prev; fi
+if [[ $previous != "$release" || ${3:-} == repair ]] ||
     ! grep -Fxq "FUSION_DOMAIN=$domain" /etc/fusionpanel/web.env ||
     ! systemctl is-active --quiet fusionpanel; then
     activate "$release"
 fi
 for _ in {1..20}; do
     if [[ $(curl -s --max-time 2 --unix-socket /run/fusionpanel/web.sock -o /dev/null -w '%{http_code}' http://localhost/api/v1/) == 403 ]]; then
-        echo "$channel" > /etc/fusionpanel/channel
-        progress "Securing your panel" "Check that your domain points here and that ports 80 and 443 are reachable."
+        progress "Securing your panel" "Check the panel address and ports 80 and $panel_port."
         enable_web
+        echo "$channel" > /etc/fusionpanel/channel
         complete_step
         trap - EXIT
         finish_progress
         banner "Ready"
         if [[ -n ${admin_name:-} ]]; then detail Username "$admin_name"; fi
-        detail Browser "https://$domain/"
+        detail Browser "$panel_url"
+        if [[ $cert_mode == ip ]]; then
+            notice "Self-signed certificate. Compare this SHA-256 fingerprint before signing in."
+            openssl x509 -in "$cert_dir/fullchain.pem" -noout -fingerprint -sha256
+        fi
         detail Terminal "fusionpanel"
         printf '\n'
         exit 0

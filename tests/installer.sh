@@ -8,9 +8,9 @@ mkdir "$tmp/bin"
 cat > "$tmp/bin/sudo" <<'MOCK'
 #!/usr/bin/env bash
 set -eu
-[[ $1 == bash && $2 == */deploy/provision.sh ]]
+[[ $1 == bash && $2 == */deploy/fusionpanel && $3 == --source ]]
 [[ ! -e $(dirname "$2")/../.env ]]
-echo "$3" > "$RESULT"
+echo "$4" > "$RESULT"
 MOCK
 chmod +x "$tmp/bin/sudo"
 export PATH="$tmp/bin:$PATH" RESULT="$tmp/result"

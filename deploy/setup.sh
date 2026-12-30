@@ -1,24 +1,45 @@
 #!/usr/bin/env bash
 # Gather input before package installation. Passwords are never exported.
+server_ipv4() {
+    ip -4 route get 192.0.2.1 2>/dev/null | awk '{for(i=1;i<NF;i++) if($i=="src"){print $(i+1);exit}}'
+}
+
 read_domain() {
     section "Panel address"
-    notice "Enter a domain that points to this server."
-    notice "Example: panel.example.com"
+    notice "Enter a domain pointing here or press Enter to use IPv4."
     while true; do
-        ask "Domain" domain || return 1
+        ask "Domain (optional)" domain || return 1
         domain=${domain,,}
-        if [[ ! $domain =~ ^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$ || ${#domain} -gt 253 ]]; then
-            problem "Enter the domain only, without https:// or a port."
+        if [[ -z $domain ]]; then
+            domain=$(server_ipv4 || true)
+            if [[ -n $domain ]]; then
+                notice "IP access uses a self-signed certificate."
+                notice "Your browser will warn you. Verify the fingerprint before signing in."
+                break
+            fi
+            problem "No IPv4 address detected. Enter a domain."
+        elif [[ ! $domain =~ ^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$ || ${#domain} -gt 253 ]]; then
+            problem "Enter a domain without https:// or a port."
         elif ! getent ahosts "$domain" >/dev/null; then
-            problem "That domain could not be found. Check the spelling or DNS record."
+            problem "Check the spelling or DNS record."
         else
             break
         fi
     done
+}
+
+read_port() {
+    local value=''
     while true; do
-        ask "Certificate email (optional)" email || return 1
-        [[ -z $email || $email =~ ^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$ ]] && break
-        problem "Enter an email address or leave this blank."
+        ask "HTTPS port [$old_port]" value || return 1
+        panel_port=${value:-$old_port}
+        if [[ ! $panel_port =~ ^[1-9][0-9]{0,4}$ ]] || (( panel_port > 65535 || panel_port == 80 )); then
+            problem "Use a port from 1 to 65535. Port 80 is reserved."
+        elif port_busy "$panel_port"; then
+            problem "Port $panel_port is already in use. Choose another."
+        else
+            break
+        fi
     done
 }
 
@@ -46,29 +67,49 @@ read_admin() {
 }
 
 collect_setup() {
-    local answer action
-    unset admin_name admin_secret email
+    local choice='' action=Install old_port=443
+    unset admin_name admin_secret
     if [[ -f /etc/fusionpanel/domain ]]; then
         action=Update
         domain=$(cat /etc/fusionpanel/domain)
-        [[ $domain =~ ^[a-z0-9.-]+$ ]] || { problem "Invalid saved domain."; return 1; }
-    else
-        action=Install
-        read_domain
+        if [[ -f /etc/fusionpanel/port ]]; then old_port=$(cat /etc/fusionpanel/port); fi
+        panel_port=$old_port
     fi
-    if [[ ${admins:?} == 0 ]]; then read_admin; fi
-    section "Ready to ${action,,}"
-    detail Panel "https://$domain/"
-    detail Sign-in "${admin_name:-Keep existing administrator}"
-    if [[ $action == Install ]]; then
-        notice "HTTPS requires ports 80 and 443."
-        notice "Let's Encrypt terms: https://letsencrypt.org/repository/"
-        ask "Accept the terms and install FusionPanel? [y/N]" answer
-    else
-        ask "Update FusionPanel? [y/N]" answer
-    fi
-    if [[ ! $answer =~ ^[Yy]([Ee][Ss])?$ ]]; then
-        notice "Cancelled. No changes were made."
-        exit 0
-    fi
+    local mode=${1:-}
+    if [[ $mode == settings || $mode == address || $mode == port ]]; then action=Change; fi
+    while true; do
+        if [[ $action != Update ]]; then
+            if [[ $mode != port ]]; then read_domain; fi
+            if [[ $mode != address ]]; then read_port; fi
+        fi
+        [[ $domain =~ ^[a-z0-9.-]+$ && $panel_port =~ ^[1-9][0-9]{0,4}$ ]] && (( panel_port <= 65535 )) || return 1
+        cert_mode=dns
+        if [[ $domain =~ ^[0-9.]+$ ]]; then cert_mode=ip; fi
+        web_preflight
+        panel_url="https://$domain"
+        if [[ $panel_port != 443 ]]; then panel_url+=":$panel_port"; fi
+        panel_url+=/
+        if [[ ${admins:?} == 0 ]]; then read_admin; fi
+        section "Review settings"
+        detail Panel "$panel_url"
+        detail Sign-in "${admin_name:-Keep existing administrator}"
+        detail Firewall Automatic
+        if [[ $cert_mode == dns ]]; then
+            detail Certificate "Let's Encrypt"
+            notice "Continuing accepts https://letsencrypt.org/repository/"
+        else
+            detail Certificate "Self-signed"
+        fi
+        if [[ ${channel:?} == development ]]; then notice "Development build for testing."; fi
+        option 1 "$action FusionPanel"
+        if [[ $action != Update ]]; then option 2 "Edit settings"; fi
+        option 0 Cancel
+        ask "Select an option" choice
+        case $choice in
+            1) return 0 ;;
+            2) if [[ $action != Update ]]; then continue; fi ;;
+            0|"") notice "Cancelled. No changes were made."; exit 0 ;;
+        esac
+        problem "Select one of the listed options."
+    done
 }

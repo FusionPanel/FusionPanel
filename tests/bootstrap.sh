@@ -10,7 +10,7 @@ cd "$tmp"
 export PATH="$tmp:$PATH" fixture="$tmp"
 mkdir -p repo/deploy
 # shellcheck disable=SC2016
-echo 'echo "$1 $2" > "$fixture/result"' > repo/deploy/provision.sh
+echo 'echo "$2 $3" > "$fixture/result"' > repo/deploy/fusionpanel
 tar czf repo.tar.gz repo
 cat > curl <<'MOCK'
 #!/usr/bin/env bash
@@ -33,9 +33,8 @@ esac
 MOCK
 chmod +x curl
 export status=404
-if bash install.sh <<< n; then exit 1; fi
 [[ ! -f result ]]
-bash install.sh <<< y
+bash install.sh </dev/null
 grep -qx 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa development' result
 rm result
 echo stable > channel

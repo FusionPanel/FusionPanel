@@ -134,6 +134,14 @@ finish_progress() {
     stop_spinner
     exec 1>&3 2>&4 3>&- 4>&-
     if (( rc )); then
+        if [[ -n ${rollback_site:-} ]]; then
+            if [[ -f $rollback_site.prev ]]; then mv "$rollback_site.prev" "$rollback_site"; else rm -f "$rollback_site"; fi
+            if [[ -f /etc/fusionpanel/web.env.prev ]]; then
+                cp /etc/fusionpanel/web.env.prev /etc/fusionpanel/web.env
+                systemctl restart fusionpanel || problem "Panel restart failed."
+            fi
+            if ! nginx -t || ! systemctl reload nginx; then problem "Check the web server configuration."; fi
+        fi
         problem "Could not finish setup. ${failure_hint:-Please retry.}"
         detail Diagnostics "$install_log"
     fi

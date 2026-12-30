@@ -1,51 +1,178 @@
 #!/usr/bin/env bash
 set -euo pipefail
 if (( EUID != 0 )); then exec sudo /usr/local/bin/fusionpanel "$@"; fi
-cd /opt/fusionpanel/current
+active=/opt/fusionpanel/current
+settings=/etc/fusionpanel
+candidate=''
+if [[ ${1:-} == --source ]]; then
+    manager=$(cd "$(dirname "$0")/.." && pwd)
+    candidate=$2
+    track=$3
+    shift 3
+else
+    manager=$active
+fi
+cd "$manager"
+. /etc/os-release
 # shellcheck source=deploy/terminal.sh
 source ./deploy/terminal.sh
-domain=$(cat /etc/fusionpanel/domain)
-status() {
-    local service state color
-    banner "Management"
-    section "Your panel"
-    detail Browser "https://$domain/"
-    detail Build "$(cat /etc/fusionpanel/channel)  ·  $(basename "$(pwd -P)" | cut -c1-8)"
-    section "Services"
-    for service in fusionpanel nginx postgresql certbot.timer; do
-        state=$(systemctl is-active "$service" || true)
-        color=$red
-        if [[ $state == active ]]; then color=$green; fi
-        printf '  %s│%s  %-18s %s● %s%s\n' "$blue" "$reset" "$service" "$color" "$state" "$reset"
+# shellcheck source=deploy/web.sh
+source ./deploy/web.sh
+# shellcheck source=deploy/setup.sh
+source ./deploy/setup.sh
+
+installed() { [[ -f $settings/domain && -d $active ]]; }
+summary() {
+    system_summary
+    detail IPv4 "$(server_ipv4 || echo Unknown)"
+    if [[ -n $(ip -6 -o addr show scope global) ]]; then detail IPv6 Available; else detail IPv6 Unavailable; fi
+    detail Platform "$(systemd-detect-virt || true)"
+    section "FusionPanel"
+    if installed; then
+        local host port=443
+        host=$(cat "$settings/domain")
+        if [[ -f $settings/port ]]; then port=$(cat "$settings/port"); fi
+        if [[ $port != 443 ]]; then host+=":$port"; fi
+        detail Browser "https://$host/"
+        detail Status "$(systemctl is-active fusionpanel || true)"
+        detail Installed "$(cat "$settings/channel") · $(basename "$(readlink "$active")" | cut -c1-8)"
+    else
+        detail Status "Not installed"
+    fi
+    if [[ -n $candidate ]]; then detail Available "$track · ${candidate:0:8}"; fi
+}
+requirements() {
+    section "System requirements"
+    [[ $ID == ubuntu && $VERSION_ID == 26.04 ]] || { problem "Ubuntu 26.04 is required."; return 1; }
+    [[ $(df --output=avail -k / | tail -1) -ge 1048576 ]] || { problem "Free at least 1 GiB before setup."; return 1; }
+    for cmd in python3 curl systemctl ss ip nft; do
+        command -v "$cmd" >/dev/null || { problem "Missing system tool: $cmd"; return 1; }
     done
+    getent ahosts archive.ubuntu.com >/dev/null || { problem "Cannot resolve Ubuntu package servers."; return 1; }
+    if ! installed; then
+        if port_busy 80; then problem "HTTP port 80 is in use."; return 1; fi
+        if port_busy 443; then notice "Choose a different HTTPS port during setup."; fi
+    fi
+    check_firewall || return 1
+    notice "✓ System, storage, DNS and firewall checks passed."
 }
 reset_password() {
-    local username=""
+    local username=''
     ask "Administrator username" username
     [[ -n $username ]] || return 1
     systemd-run --quiet --wait --pty --collect --uid=fusionpanel \
-        --working-directory=/opt/fusionpanel/current \
-        --property=EnvironmentFile=/etc/fusionpanel/panel.env \
-        "$PWD/.venv/bin/python" manage.py changepassword -- "$username"
+        --working-directory="$active" --property=EnvironmentFile="$settings/panel.env" \
+        "$active/.venv/bin/python" manage.py changepassword -- "$username"
 }
+apply_panel() {
+    local mode=${1:-update}
+    if [[ $mode != update ]]; then
+        if [[ ! -f $active/deploy/protocols.py ]]; then
+            problem "Update FusionPanel first to enable these settings."
+            return 1
+        fi
+        bash "$active/deploy/provision.sh" "$(basename "$(readlink "$active")")" "$(cat "$settings/channel")" "$mode"
+    elif [[ -n $candidate ]]; then
+        bash "$manager/deploy/provision.sh" "$candidate" "$track"
+    else
+        bash "$active/install.sh" --apply
+    fi
+}
+panel_settings() {
+    local item='' desired=''
+    section "Panel settings"
+    option 1 "Change address"
+    option 2 "Change HTTPS port"
+    option 3 "Check certificate and renewal"
+    option 4 "Switch update channel"
+    option 0 Back
+    ask "Select an option" item
+    case $item in
+        1) apply_panel address ;;
+        2) apply_panel port ;;
+        3)
+            local cert
+            cert=$(awk '$1=="ssl_certificate" {sub(/;$/, "", $2);print $2;exit}' /etc/nginx/conf.d/fusionpanel.conf)
+            openssl x509 -in "$cert" -noout -subject -issuer -dates -fingerprint -sha256
+            ask "Check for renewal now? [y/N]" item
+            if [[ $item == [Yy] ]]; then
+                if [[ $cert == /etc/letsencrypt/* ]]; then
+                    certbot renew --quiet --cert-name "$(basename "$(dirname "$cert")")"
+                else
+                    apply_panel repair
+                fi
+            fi ;;
+        4)
+            option 1 "Stable release"
+            option 2 "Development build"
+            option 0 Back
+            ask "Select channel" item
+            case $item in
+                1) desired=stable ;;
+                2) desired=development ;;
+                *) return 0 ;;
+            esac
+            bash "$manager/install.sh" --apply --channel "$desired" ;;
+    esac
+}
+protocols() { python3 -I "$manager/deploy/protocols.py" "$@"; }
 case "${1:-}" in
-    status) status; exit ;;
+    status) banner Management; summary; protocols status; exit ;;
     password) reset_password; exit ;;
     "") ;;
     *) echo "Usage: fusionpanel [status|password]"; exit 1 ;;
 esac
 while true; do
-    status
-    section "Actions"
-    option 1 "Refresh status"
-    option 2 "Reset password"
-    option 0 "Exit"
-    choice=""
-    ask "Choose an option" choice
-    case $choice in
-        1) continue ;;
-        2) reset_password || problem "Password change failed." ;;
-        0) exit 0 ;;
-        *) problem "Choose 1, 2 or 0." ;;
-    esac
+    if [[ -t 1 && ${TERM:-dumb} != dumb ]]; then printf '\033[H\033[2J'; fi
+    banner "Installation manager"
+    summary
+    if installed; then
+        protocols status
+        section "Main menu"
+        protocols options
+        option 4 "Update FusionPanel"
+        option 5 "Restart FusionPanel"
+        option 6 "Change panel settings"
+        option 7 "Reset administrator password"
+        option 8 "Backup and restore"
+        option 9 "Diagnostics and repair"
+        option 99 "Uninstall FusionPanel"
+    else
+        section "Main menu"
+        option 1 "Install FusionPanel"
+        option 2 "Check system requirements"
+    fi
+    option 0 Exit
+    choice='' answer='' sub=''
+    ask "Select an option" choice || exit 0
+    [[ $choice != 0 ]] || exit 0
+    if ! installed; then
+        case $choice in
+            1) if requirements; then apply_panel || problem "Setup did not finish."; fi ;;
+            2) requirements || true ;;
+            *) problem "Choose a listed option." ;;
+        esac
+    else
+        case $choice in
+            1|2|3) protocols "$choice" || problem "Service setup did not finish." ;;
+            4) apply_panel || problem "Update did not finish." ;;
+            5) ask "Restart the panel? [y/N]" answer
+               if [[ $answer == [Yy] ]]; then systemctl restart fusionpanel || problem "Restart failed."; fi ;;
+            6) panel_settings || problem "Could not apply panel settings." ;;
+            7) reset_password || problem "Password change failed." ;;
+            8|99) bash "$manager/deploy/maintenance.sh" "$choice" || problem "Operation failed."
+                  if ! installed; then exit 0; fi ;;
+            9) requirements || true
+               option 1 "View recent service messages"
+               option 2 "Repair the active release"
+               option 0 Back
+               ask "Select an option" sub
+               case $sub in
+                   1) journalctl -u fusionpanel -n 30 --no-pager ;;
+                   2) apply_panel repair || problem "Repair failed." ;;
+               esac ;;
+            *) problem "Choose a listed option." ;;
+        esac
+    fi
+    read -rp "  Press Enter to return to the menu " _ || exit 0
 done
