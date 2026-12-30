@@ -37,3 +37,24 @@ for cols in 40 60 71 80; do
     python3 -c 'import sys; assert all(len(line.rstrip()) < int(sys.argv[1]) for line in open(sys.argv[2]))' "$cols" "$tmp/banner"
 done
 echo "Terminal width checks passed"
+
+# Simulate pip messages on a real terminal. Metadata is not a package download.
+cat > "$tmp/download.sh" <<'MOCK'
+set -eu
+source deploy/terminal.sh
+install_log=$1
+start_progress
+progress "Downloading panel software" "Retry." packages
+echo "  Downloading first.whl.metadata (1 kB)"
+echo "Downloading first.whl (1 MB)"
+echo "Downloading second.whl (2 MB)"
+sleep 1.6
+echo "Installing collected packages: first, second"
+sleep 1.6
+complete_step
+MOCK
+TERM=xterm LANG=C.UTF-8 script -qec "bash '$tmp/download.sh' '$tmp/download.log'" /dev/null > "$tmp/screen"
+grep -q 'Downloading file 2' "$tmp/screen"
+grep -q 'Installing panel software' "$tmp/screen"
+if grep -Eq 'first.whl|Downloading file 3|Installing collected' "$tmp/screen"; then exit 1; fi
+echo "Live download checks passed"

@@ -92,7 +92,6 @@ system_summary() {
 # From here on, only FusionPanel status lines go to the terminal (fd 3).
 # OS tools run in the foreground so Ctrl+C still reaches them.
 start_progress() {
-    started=$SECONDS
     exec 3>&1 4>&2 >>"${install_log:?}" 2>&1
     spinner_pid=''
     trap finish_progress EXIT
@@ -112,8 +111,22 @@ complete_step() {
         current_step=''
     fi
 }
+# Only display our own labels. Never copy package output to the terminal.
+package_status() {
+    awk '
+        /^--- / { files=0; installing=0 }
+        /^[[:space:]]*Downloading .*\.whl([[:space:]]|$)/ { files++ }
+        /^Installing collected packages:/ { installing=1 }
+        END {
+            if (installing) print "Installing panel software"
+            else if (files) print "Downloading file " files
+            else print "Downloading panel software"
+        }
+    ' "$install_log"
+}
 progress() {
     complete_step
+    local started=$SECONDS mode=${3:-}
     current_step=$1
     failure_hint=$2
     printf '\n--- %s ---\n' "$current_step"
@@ -121,10 +134,14 @@ progress() {
         (
             frames='⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏'
             if [[ ${LANG:-} != *UTF* ]]; then frames='.-oO'; fi
+            status=$current_step
             ticks=0
             while kill -0 "$$" 2>/dev/null; do
-                printf '\r  %s%s%s  %s  %s%ss%s' "$gold" "${frames:ticks%${#frames}:1}" "$reset" \
-                    "$current_step" "$muted" "$((SECONDS-started))" "$reset" >&3
+                if [[ $mode == packages ]] && (( ticks % 5 == 0 )); then
+                    status=$(package_status)
+                fi
+                printf '\r\033[K  %s%s%s  %s  %s%ss%s' "$gold" "${frames:ticks%${#frames}:1}" "$reset" \
+                    "$status" "$muted" "$((SECONDS-started))" "$reset" >&3
                 sleep .15
                 ticks=$((ticks+1))
             done

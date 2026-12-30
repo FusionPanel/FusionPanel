@@ -57,7 +57,7 @@ if ! dpkg-query -W -f='${db:Status-Status}\n' "${packages[@]}" 2>/dev/null | gre
     fi
     ownership install "${packages[@]}"
 fi
-progress "Preparing FusionPanel" "Check your internet connection and retry."
+progress "Setting up panel files" "Check available disk space and try again."
 base=/opt/fusionpanel
 config=/etc/fusionpanel/panel.env
 unit=/etc/systemd/system/fusionpanel.service
@@ -80,8 +80,11 @@ release=$base/releases/$revision
 if [[ ! -f $release/.ready || ${3:-} == repair ]]; then
     install -d -m 0755 "$release"
     if [[ ! $source_dir -ef $release ]]; then cp -R "$source_dir/." "$release/"; fi
+    progress "Setting up Python" "Check available disk space and try again."
     python3 -m venv "$release/.venv"
-    "$release/.venv/bin/python" -m pip install --no-cache-dir --disable-pip-version-check --only-binary=:all: -r "$release/requirements.txt"
+    progress "Downloading panel software" "Check your internet connection and retry." packages
+    "$release/.venv/bin/python" -u -m pip install --no-cache-dir --disable-pip-version-check --progress-bar off --only-binary=:all: -r "$release/requirements.txt"
+    progress "Checking panel software" "Please retry setup."
     "$release/.venv/bin/python" -m pip check
     touch "$release/.ready"
 fi
