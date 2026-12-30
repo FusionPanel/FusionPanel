@@ -180,7 +180,12 @@ in plain language. Opening a service requires a verified safe policy.
 
 - Use short, simple English. Separate prompts, warnings and menu groups
   with blank lines. Confirm removal with “Are you sure? [y/N]”. Enter
-  cancels. Show only the confirmation prompt. Panel uninstall removes the panel database,
-  accounts and settings. VPN uninstall removes that service’s managed
-  settings and keys. Neither creates a backup. Preserve existing backups
-  and keep manual backup available separately.
+  cancels. Show only the confirmation prompt. Panel uninstall removes all managed
+  VPN services, keys, accounts, settings, databases, automatic snapshots,
+  panel certificates and panel firewall rules in one operation. On fresh
+  Ubuntu, purge installer-added packages including Nginx, PostgreSQL,
+  Certbot and VPN dependencies. Track ownership across updates. Protect
+  pre-existing packages, shared services and unrelated data. Individual
+  VPN uninstall removes that service’s managed settings and keys.
+  Neither operation creates a backup. Keep manual backups and the
+  separate backup option.

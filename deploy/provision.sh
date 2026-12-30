@@ -43,6 +43,8 @@ section "Setting up FusionPanel"
 install -d -m 0700 /var/log/fusionpanel
 install_log=$(mktemp /var/log/fusionpanel/setup.XXXXXXXX)
 start_progress
+ownership() { python3 -I "$source_dir/deploy/ownership.py" "$@"; }
+ownership init
 progress "Preparing the server" "Check the server's internet connection and free space."
 packages=(python3-venv postgresql curl nginx certbot openssl)
 if ! dpkg-query -W -f='${db:Status-Status}\n' "${packages[@]}" 2>/dev/null | grep -cx installed | grep -qx "${#packages[@]}"; then
@@ -53,7 +55,7 @@ if ! dpkg-query -W -f='${db:Status-Status}\n' "${packages[@]}" 2>/dev/null | gre
         install -d -m 0755 /var/lib/fusionpanel
         touch /var/lib/fusionpanel/managed-nginx
     fi
-    env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "${packages[@]}"
+    ownership install "${packages[@]}"
 fi
 progress "Preparing FusionPanel" "Check your internet connection and retry."
 base=/opt/fusionpanel
@@ -63,6 +65,7 @@ install -d -m 0755 "$base/releases"
 install -d -m 0700 /etc/fusionpanel /var/backups/fusionpanel
 if ! id fusionpanel >/dev/null 2>&1; then
     useradd --system --user-group --home-dir /nonexistent --shell /usr/sbin/nologin fusionpanel
+    ownership record users "$(id -u fusionpanel)"
 elif [[ $(getent passwd fusionpanel | cut -d: -f7) != /usr/sbin/nologin ]]; then
     echo "Existing fusionpanel account is not a service account." >&2
     exit 1
@@ -78,7 +81,7 @@ if [[ ! -f $release/.ready || ${3:-} == repair ]]; then
     install -d -m 0755 "$release"
     if [[ ! $source_dir -ef $release ]]; then cp -R "$source_dir/." "$release/"; fi
     python3 -m venv "$release/.venv"
-    "$release/.venv/bin/python" -m pip install --disable-pip-version-check --only-binary=:all: -r "$release/requirements.txt"
+    "$release/.venv/bin/python" -m pip install --no-cache-dir --disable-pip-version-check --only-binary=:all: -r "$release/requirements.txt"
     "$release/.venv/bin/python" -m pip check
     touch "$release/.ready"
 fi
@@ -86,6 +89,7 @@ progress "Preparing your data" "Check the database service before trying again."
 systemctl enable --now postgresql
 if [[ $(pg psql -XAtc "SELECT 1 FROM pg_roles WHERE rolname='fusionpanel'") != 1 ]]; then
     pg createuser --no-superuser --no-createdb --no-createrole fusionpanel
+    ownership record roles "$(pg psql -XAtc "SELECT oid FROM pg_roles WHERE rolname='fusionpanel'")"
 fi
 if [[ $(pg psql -XAtc "SELECT 1 FROM pg_database WHERE datname='fusionpanel'") != 1 ]]; then
     pg createdb -O fusionpanel fusionpanel
@@ -100,6 +104,7 @@ manage makemigrations --check --dry-run
 if ! manage migrate --check; then
     backup=/var/backups/fusionpanel/$(date -u +%Y%m%dT%H%M%SZ)
     install -d -m 0700 "$backup"
+    ownership record snapshots "${backup##*/}"
     cp "$config" "$backup/"
     pg pg_dump -Fc fusionpanel > "$backup/database.dump"
     detail Backup "$backup"

@@ -17,6 +17,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from deploy import ownership
 from fusionpanel.dns_profiles import PROFILES
 
 ROOT = Path("/etc/fusionpanel/services")
@@ -281,7 +282,7 @@ def download(url, target, digest):
 def apt(*packages):
     env = dict(os.environ, DEBIAN_FRONTEND="noninteractive")
     run("apt-get", "update", env=env)
-    run("apt-get", "install", "-y", "--no-install-recommends", *packages, env=env)
+    run(sys.executable, "-I", Path(__file__).with_name("ownership.py"), "install", *packages, env=env)
 
 
 def units(config):
@@ -493,6 +494,8 @@ def trusttunnel(config, folder, refresh=True):
         if any(not re.fullmatch(r"/[A-Za-z0-9_./+-]+", str(p)) for p in (chain, key)):
             raise ValueError("Use simple absolute certificate paths without spaces.")
     else:
+        if not (ownership.RENEWALS / "fp-trusttunnel.conf").exists():
+            ownership.record("certificates", "fp-trusttunnel")
         run(
             "certbot",
             "certonly",
@@ -637,6 +640,7 @@ def install(config):
 def archive(config, folder):
     target = Path("/var/backups/fusionpanel") / (config["name"] + "-" + str(time.time_ns()))
     target.mkdir(parents=True, mode=0o700)
+    ownership.record("snapshots", target.name)
     for path in files(config):
         if path.exists():
             shutil.move(path, target / path.name)
@@ -679,6 +683,7 @@ def reconfigure(previous, config, refresh):
     running = active(previous)
     snapshot = Path("/var/backups/fusionpanel") / (name + "-" + str(time.time_ns()))
     snapshot.mkdir(mode=0o700, parents=True)
+    ownership.record("snapshots", snapshot.name)
     shutil.copytree(folder, snapshot / "settings")
     saved = {path: path.read_bytes() for path in files(previous) if path.exists()}
     for path, data in saved.items():
@@ -697,6 +702,14 @@ def reconfigure(previous, config, refresh):
         if running:
             start(previous)
         raise
+
+
+def remove_service(config):
+    run("systemctl", "disable", "--now", *units(config))
+    for path in files(config):
+        path.unlink(missing_ok=True)
+    shutil.rmtree(ROOT / config["name"])
+    run("systemctl", "daemon-reload")
 
 
 def manage(config):
@@ -727,13 +740,10 @@ def manage(config):
     if ask("Are you sure?", "y/N").lower() not in ("y", "yes"):
         print("\n     Cancelled.")
         return
-    if action in (2, 3, 8):
+    if action in (2, 3):
         run("systemctl", "disable", "--now", *units(config))
     if action == 8:
-        for path in files(config):
-            path.unlink(missing_ok=True)
-        shutil.rmtree(ROOT / config["name"])
-        run("systemctl", "daemon-reload")
+        remove_service(config)
     if action in (1, 3):
         start(config)
     if action in (4, 5, 7):
@@ -778,7 +788,11 @@ def menu(action):
 if __name__ == "__main__":
     os.umask(0o077)
     try:
-        if sys.argv[1] in ("options", "status"):
+        if sys.argv[1] == "remove-managed":
+            # Invoked by maintenance.sh while holding the installation lock.
+            for service in list(configurations()):
+                remove_service(service)
+        elif sys.argv[1] in ("options", "status"):
             menu(sys.argv[1])
         else:
             with open("/run/fusionpanel-install.lock", "a") as lock:

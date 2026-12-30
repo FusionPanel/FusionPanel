@@ -49,15 +49,13 @@ address, port, certificate and release channel. Select **8** to back up
 the database and panel settings or restore the database. Restore retains
 current settings and first makes another backup.
 
-**Uninstall deletes panel accounts, the panel database and settings.**
-No new backup is made. Use option 8 first if you want a backup. Remove
-managed VPN services first. Removing a service deletes its managed settings
-and keys. At “Are you sure?” press Enter to cancel or type y to confirm.
-Existing backups, separately managed certificates and shared packages stay
-in place. The installer can reuse Ubuntu’s unmodified default Nginx site.
-Uninstall stops Nginx only when FusionPanel installed it and only that
-default site remains. Protect /var/backups/fusionpanel and copy
-backups off-host. Detailed logs are under /var/log/fusionpanel.
+**Option 99 removes FusionPanel, all managed VPN services, accounts, settings and keys.**
+Press Enter to cancel or type y to confirm. Use option 8 first if you want a backup.
+
+On fresh Ubuntu installations, removal also purges PostgreSQL, Nginx,
+Certbot and other packages FusionPanel installed for its own use. It keeps
+manual backups and protects pre-existing software. Older installations
+without package records may leave dependencies installed.
 
 ## VPN setup preview
 

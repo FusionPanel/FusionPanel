@@ -6,7 +6,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 mkdir "$tmp/config" "$tmp/deploy" "$tmp/bin"
 cp -R fusionpanel "$tmp/"
-cp deploy/{terminal.sh,web.sh,setup.sh,protocols.py} "$tmp/deploy/"
+cp deploy/{terminal.sh,web.sh,setup.sh,protocols.py,ownership.py} "$tmp/deploy/"
 sed -i "s|/etc/fusionpanel|$tmp/config|g" "$tmp/deploy/protocols.py"
 sed -e '/^if (( EUID/d' -e "s|^settings=.*|settings=$tmp/config|;s|^active=.*|active=$tmp/current|" deploy/fusionpanel > "$tmp/deploy/fusionpanel"
 printf '#!/bin/bash\nexit 0\n' > "$tmp/bin/nft"

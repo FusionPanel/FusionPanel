@@ -4,6 +4,7 @@ set -euo pipefail
 source "$(dirname "$0")/terminal.sh"
 # shellcheck source=deploy/web.sh
 source "$(dirname "$0")/web.sh"
+helpers=$(cd "$(dirname "$0")" && pwd -P)
 cd /
 umask 077
 backup_root=/var/backups/fusionpanel
@@ -19,12 +20,11 @@ backup() {
     printf '\n  Backup saved in %s\n\n' "$snapshot"
 }
 
+pending=/var/lib/fusionpanel/uninstall-pending
 uninstall() {
-    if compgen -G '/etc/fusionpanel/services/*/settings.json' >/dev/null; then
-        problem "Remove your VPN services first. Use options 1, 2 or 3."
-        return 1
-    fi
     confirm || { notice "Cancelled."; return 0; }
+
+    if [[ -f $pending ]]; then finish_uninstall; return; fi
 
     # Check the application schema and owner before stopping anything.
     local owned site=/etc/nginx/conf.d/fusionpanel.conf
@@ -47,17 +47,34 @@ uninstall() {
         problem "Could not remove FusionPanel. The database was kept."
         return 1
     fi
-    if [[ -f /var/lib/fusionpanel/managed-nginx ]] && default_nginx_only; then
-        systemctl disable --now --quiet nginx
+    install -d -m 0755 /var/lib/fusionpanel
+    touch "$pending"
+    finish_uninstall
+}
+
+finish_uninstall() {
+    local site=/etc/nginx/conf.d/fusionpanel.conf
+    python3 -I "$helpers/protocols.py" remove-managed
+    local nginx_scope=shared
+    if default_nginx_only; then
+        nginx_scope=private
+        if [[ -f /var/lib/fusionpanel/managed-nginx ]]; then
+            systemctl disable --now --quiet nginx
+        fi
     fi
     rm -f -- /var/lib/fusionpanel/managed-nginx
-    rmdir /var/lib/fusionpanel/acme /var/lib/fusionpanel 2>/dev/null || true
-    systemctl disable --quiet fusionpanel
+    if [[ -e /etc/systemd/system/fusionpanel.service ]]; then systemctl disable --quiet fusionpanel; fi
     rm -f -- "$site.removing" "$site.prev" /etc/nginx/fusionpanel-proxy.conf \
-        /etc/systemd/system/fusionpanel.service /usr/local/bin/fusionpanel \
+        /etc/systemd/system/fusionpanel.service \
         /etc/letsencrypt/renewal-hooks/deploy/fusionpanel
     systemctl daemon-reload
-    rm -rf --one-file-system -- /opt/fusionpanel /etc/fusionpanel
+    python3 -I "$helpers/ownership.py" cleanup "$nginx_scope"
+    rm -rf --one-file-system -- /opt/fusionpanel /etc/fusionpanel /var/log/fusionpanel
+    rm -f -- /usr/local/lib/fusionpanel/{trusttunnel_endpoint,trust_bootstrap.py}
+    rm -f -- /usr/local/bin/fusionpanel "$pending"
+    rm -rf --one-file-system -- /var/lib/fusionpanel/acme
+    rmdir /usr/local/lib/fusionpanel /var/lib/fusionpanel \
+        /var/backups/fusionpanel 2>/dev/null || true
     printf '\n  FusionPanel removed.\n\n'
 }
 

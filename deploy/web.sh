@@ -84,6 +84,9 @@ issue_certificate() {
     cert_dir=/etc/letsencrypt/live/fusionpanel
     if [[ ! -f $cert_dir/fullchain.pem ]] || ! openssl x509 -in "$cert_dir/fullchain.pem" -noout -checkhost "$domain" | grep -q 'does match certificate'; then
         cert_dir=/etc/letsencrypt/live/fusionpanel-$domain
+        if [[ ! -e /etc/letsencrypt/renewal/fusionpanel-$domain.conf ]]; then
+            ownership record certificates "fusionpanel-$domain"
+        fi
         reload_site http
         certbot certonly --webroot -w /var/lib/fusionpanel/acme --non-interactive --agree-tos \
             --register-unsafely-without-email --keep-until-expiring --cert-name "fusionpanel-$domain" -d "$domain"
@@ -106,8 +109,8 @@ enable_web() {
     install -m 0644 "$release/deploy/proxy.conf" /etc/nginx/fusionpanel-proxy.conf
     systemctl enable --now nginx
     if [[ $firewall == ufw ]]; then
-        ufw allow 80/tcp comment 'FusionPanel ACME'
-        ufw allow "$panel_port/tcp" comment 'FusionPanel HTTPS'
+        ownership allow 80
+        ownership allow "$panel_port"
     fi
     if [[ -f $site ]]; then cp "$site" "$site.prev"; else rm -f "$site.prev"; fi
     # shellcheck disable=SC2034 # read in the EXIT trap
@@ -118,9 +121,8 @@ enable_web() {
     if [[ ${cert_mode:?} == ip ]]; then trust=(--cacert "$cert_dir/fullchain.pem"); fi
     curl -fsS --retry 4 --retry-all-errors --max-time 8 "${trust[@]}" --noproxy '*' \
         --connect-to "$domain:$panel_port:127.0.0.1:$panel_port" "${panel_url:?}login/" | grep 'name="password"' >/dev/null
-    if [[ $firewall == ufw && $previous_port != "$panel_port" ]] &&
-        LC_ALL=C ufw show added | grep -Fx "ufw allow $previous_port/tcp comment 'FusionPanel HTTPS'" >/dev/null; then
-        ufw --force delete allow "$previous_port/tcp" comment 'FusionPanel HTTPS'
+    if [[ $firewall == ufw && $previous_port != "$panel_port" ]]; then
+        ownership close "$previous_port"
     fi
     echo "$domain" > /etc/fusionpanel/domain
     echo "$panel_port" > /etc/fusionpanel/port
