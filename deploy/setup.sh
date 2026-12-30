@@ -5,10 +5,10 @@ server_ipv4() {
 }
 
 read_domain() {
-    section "Panel address"
-    notice "Enter a domain pointing here or press Enter to use IPv4."
+    section "Panel setup"
+    notice "Press Enter to use the server’s IP address."
     while true; do
-        ask "Domain (optional)" domain || return 1
+        ask "Panel address (example: panel.example.com)" domain || return 1
         domain=${domain,,}
         if [[ -z $domain ]]; then
             domain=$(server_ipv4 || true)
@@ -17,11 +17,11 @@ read_domain() {
                 notice "Your browser will warn you. Verify the fingerprint before signing in."
                 break
             fi
-            problem "No IPv4 address detected. Enter a domain."
+            problem "Could not find the server’s IP address. Enter your panel address."
         elif [[ ! $domain =~ ^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$ || ${#domain} -gt 253 ]]; then
-            problem "Enter a domain without https:// or a port."
+            problem "Enter only the address, like panel.example.com."
         elif ! getent ahosts "$domain" >/dev/null; then
-            problem "Check the spelling or DNS record."
+            problem "Address not found. Check the spelling and try again."
         else
             break
         fi

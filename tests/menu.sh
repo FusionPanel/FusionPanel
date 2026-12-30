@@ -25,7 +25,7 @@ menu() { bash "$tmp/deploy/fusionpanel" --source 0123456789 development; }
 menu <<< 0 > "$tmp/screen"
 grep -q 'Install FusionPanel' "$tmp/screen"
 grep -q 'Check system requirements' "$tmp/screen"
-if grep -Eq 'Install OpenVPN|Password|Domain \(' "$tmp/screen"; then exit 1; fi
+if grep -Eq 'Install OpenVPN|Password|Panel address \(' "$tmp/screen"; then exit 1; fi
 menu <<< $'1\n\n0' > "$tmp/screen"
 grep -q 'https://test.example:8443/' "$tmp/screen"
 grep -q 'Install OpenVPN' "$tmp/screen"
