@@ -8,18 +8,20 @@ domain=$(cat /etc/fusionpanel/domain)
 status() {
     local service state color
     banner "Management"
+    section "Your panel"
     detail Browser "https://$domain/"
     detail Build "$(cat /etc/fusionpanel/channel)  ·  $(basename "$(pwd -P)" | cut -c1-8)"
-    printf '\n'
+    section "Services"
     for service in fusionpanel nginx postgresql certbot.timer; do
         state=$(systemctl is-active "$service" || true)
         color=$red
         if [[ $state == active ]]; then color=$green; fi
-        printf '  %-18s %s%s%s\n' "$service" "$color" "$state" "$reset"
+        printf '  %s│%s  %-18s %s● %s%s\n' "$blue" "$reset" "$service" "$color" "$state" "$reset"
     done
 }
 reset_password() {
-    read -rp "  Administrator username > " username
+    local username=""
+    ask "Administrator username" username
     [[ -n $username ]] || return 1
     systemd-run --quiet --wait --pty --collect --uid=fusionpanel \
         --working-directory=/opt/fusionpanel/current \
@@ -34,8 +36,12 @@ case "${1:-}" in
 esac
 while true; do
     status
-    printf '\n  [1]  Refresh status\n  [2]  Reset password\n  [0]  Exit\n\n'
-    read -rp "  Choose an option > " choice
+    section "Actions"
+    option 1 "Refresh status"
+    option 2 "Reset password"
+    option 0 "Exit"
+    choice=""
+    ask "Choose an option" choice
     case $choice in
         1) continue ;;
         2) reset_password || problem "Password change failed." ;;

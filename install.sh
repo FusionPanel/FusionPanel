@@ -9,7 +9,11 @@ if (( EUID != 0 )); then
 fi
 
 # Public bootstrap. A private development checkout uses the operator's SSH key.
-printf '\n  FusionPanel  ·  Checking for updates…\n'
+cyan='' pink='' gold='' reset=''
+if [[ -t 1 && ${TERM:-dumb} != dumb && -z ${NO_COLOR:-} ]]; then
+    cyan=$'\033[1;96m' pink=$'\033[1;95m' gold=$'\033[1;93m' reset=$'\033[0m'
+fi
+printf '\n  %sFusion%sPanel%s  ·  Checking for updates…\n' "$cyan" "$pink" "$reset"
 channel=auto
 if [[ -f /etc/fusionpanel/channel ]]; then
     channel=$(cat /etc/fusionpanel/channel)
@@ -41,7 +45,8 @@ if [[ $channel == auto || $channel == stable ]]; then
             # Distinguish an empty release history from an inaccessible repository.
             fetch "$api" -o "$stage/repository.json"
             printf '\n  No stable release yet. The development build is for testing.\n'
-            read -rp "  Install the development build from main? [y/N] > " answer
+            printf '  %sInstall the development build? [y/N] ›%s ' "$gold" "$reset"
+            read -r answer
             [[ $answer == [Yy] ]] || exit 1
             channel=development
             ref=main ;;
