@@ -4,6 +4,11 @@
 {% block content %}
 <small>{% translate "Signed in as" %} <bdi>{{ user.username }}</bdi></small>
 <h1>{% translate "Overview" %}</h1>
+<div class="stats">
+<a href="{% url 'customers' %}">{% translate "Customers" %}<b>{{ customers }}</b></a>
+<a href="{% url 'plans' %}">{% translate "Plans" %}<b>{{ plans }}</b></a>
+<a href="{% url 'customers' %}">{% translate "Devices" %}<b>{{ devices }}</b></a>
+</div>
 <section>
 <h2>{% translate "Installation" %}</h2>
 <dl>

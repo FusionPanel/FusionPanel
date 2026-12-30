@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% load i18n %}
+{% block title %}{% translate "Settings" %} · FusionPanel{% endblock %}
+{% block content %}
+<h1>{% if record %}{% translate "Edit" %} · <bdi>{{ record }}</bdi>{% elif kind == "plans" %}{% translate "Add plan" %}{% else %}{% translate "Add customer" %}{% endif %}</h1>
+<section>
+{% if kind == "plans" %}<p>{% translate "Editing a plan does not change existing customer settings." %}</p>{% else %}<p>{% translate "These settings are saved in the panel. VPN access is not connected yet." %}</p>{% endif %}
+<form method="post">{% csrf_token %}
+{{ form.non_field_errors }}
+{% for field in form %}
+{% if field.name == 'openvpn' %}<h2>{% translate "Protocols" %}</h2>{% endif %}
+{% if field.field.widget.input_type == 'checkbox' %}
+<label>{{ field }} {{ field.label }}</label>
+{% else %}
+{{ field.label_tag }}{{ field }}
+{% endif %}
+{% if field.help_text %}<p class="hint">{{ field.help_text }}</p>{% endif %}
+{{ field.errors }}
+{% endfor %}
+<div class="row actions">
+<button class="primary">{% translate "Save" %}</button>
+<a href="{% if kind == 'plans' %}{% url 'plans' %}{% elif record %}{% url 'customer' record.pk %}{% else %}{% url 'customers' %}{% endif %}">{% translate "Cancel" %}</a>
+</div>
+</form>
+</section>
+{% endblock %}

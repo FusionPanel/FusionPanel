@@ -137,11 +137,53 @@ GET /api/v1/ returns 403 anonymously and version metadata for an authenticated
 session. Scoped tokens and application actions are pending.
 POST /i18n/setlang/ accepts en and fa through Django's CSRF-protected view.
 
+## Customers and plans
+
+Use **Plans** to save a reusable set of limits and protocols. Under
+**Customers**, choose **Add customer**, enter a VPN username and either
+apply a plan or select individual protocols. Open a customer to add
+devices, change account settings, extend validity or reset traffic.
+These changes affect panel records. Live VPN credentials, admission,
+connection limits and disconnection are still pending.
+
+Applying a plan copies its settings. Later edits to the plan leave existing
+customers unchanged. A blank quota or connection limit means unlimited.
+Traffic combines upload and download across all devices. Each GiB is
+1,073,741,824 bytes. Choose a fixed UTC expiration, a duration in 24-hour
+days from the first successful connection, or leave both blank. Resetting
+traffic starts a new usage period without changing the first-use date.
+An extension runs from the later of now and the current expiration.
+For unused duration plans it adds days to the original duration.
+
+The accounting service accepts cumulative byte samples for each device,
+protocol and counter generation. A restarted counter must receive a fresh
+generation UUID. Duplicate readings add nothing. Decreases within the
+same generation are rejected. A quota reset preserves the last observed
+counters. Deltas are assigned to the period in which they are observed.
+Unobserved traffic before a crash may be lost. Live collection is pending.
+
+### Operator API
+
+Use a superuser session with CSRF protection and JSON request bodies.
+Lists support `?q=` and `?page=` with 25 results per page.
+
+| Path under `/api/v1/` | Methods |
+| --- | --- |
+| `customers/`, `plans/` | GET, POST |
+| `customers/{id}/`, `plans/{id}/` | GET, PATCH |
+| `customers/{id}/devices/` | POST with `name` |
+| `customers/{id}/actions/` | POST with `action` set to `enable`, `disable`, `reset`, or `extend` with integer `days` |
+| `customers/{id}/devices/{device_id}/actions/` | POST with `action` set to `enable` or `disable` |
+
+For example, create a customer with `{"username":"alex","openvpn":true}`.
+Use `apply_plan` with a plan UUID to copy a plan. Customer details include
+devices and contact information. List results omit contact fields and notes.
+
 ## Schema and sequencing
 
-The only application table in accounts.0001 is PanelUser with Django's
+The accounts.0001 migration creates PanelUser with Django's
 unique username, password hash, active and privilege flags, groups and
-permissions. Apply it before adding any foreign keys to settings.AUTH_USER_MODEL.
+permissions. The customers migrations add plans, customers, devices, audit records, counters and usage history.
 No VPN password or customer authorization is inferred from panel credentials.
 
 The overview reads service status through a systemd-activated local Unix

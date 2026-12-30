@@ -11,6 +11,7 @@ from rest_framework.decorators import api_view
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 
+from customers.models import Customer, Device, Plan
 from vpn.status import SERVICES, State, snapshot
 
 from .models import PanelUser
@@ -44,15 +45,21 @@ def dashboard(request):
         State.STOPPING: _("Stopping"),
         State.UNKNOWN: _("Unknown"),
     }
-    return render(request, "dashboard.html", {
-        "services": [
-            (SERVICES[key], state.value, labels[state])
-            for key, state in (states or {}).items()
-        ],
-        "operators": PanelUser.objects.filter(is_active=True, is_superuser=True).count(),
-        "revision": os.environ.get("FUSION_REVISION", "")[:10],
-        "channel": os.environ.get("FUSION_CHANNEL", ""),
-    })
+    return render(
+        request,
+        "dashboard.html",
+        {
+            "services": [
+                (SERVICES[key], state.value, labels[state]) for key, state in (states or {}).items()
+            ],
+            "customers": Customer.objects.count(),
+            "devices": Device.objects.count(),
+            "plans": Plan.objects.count(),
+            "operators": PanelUser.objects.filter(is_active=True, is_superuser=True).count(),
+            "revision": os.environ.get("FUSION_REVISION", "")[:10],
+            "channel": os.environ.get("FUSION_CHANNEL", ""),
+        },
+    )
 
 
 @never_cache

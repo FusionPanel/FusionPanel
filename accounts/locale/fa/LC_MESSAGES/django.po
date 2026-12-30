@@ -68,3 +68,192 @@ msgstr "نامشخص"
 
 msgid "Status unavailable. Refresh the page to try again."
 msgstr "وضعیت در دسترس نیست. برای تلاش دوباره صفحه را بازخوانی کنید."
+
+msgid "Customers"
+msgstr "مشتریان"
+
+msgid "Plans"
+msgstr "طرح‌ها"
+
+msgid "Add plan"
+msgstr "افزودن طرح"
+
+msgid "Add customer"
+msgstr "افزودن مشتری"
+
+msgid "Search"
+msgstr "جستجو"
+
+msgid "Clear"
+msgstr "پاک کردن"
+
+msgid "Unlimited"
+msgstr "نامحدود"
+
+msgid "No matches."
+msgstr "نتیجه‌ای پیدا نشد."
+
+msgid "Create a plan to reuse the same settings for several customers."
+msgstr "برای استفاده از تنظیمات یکسان برای چند مشتری، یک طرح بسازید."
+
+msgid "Add your first customer to get started."
+msgstr "برای شروع اولین مشتری را اضافه کنید."
+
+msgid "Previous"
+msgstr "قبلی"
+
+msgid "Next"
+msgstr "بعدی"
+
+msgid "Settings"
+msgstr "تنظیمات"
+
+msgid "Edit"
+msgstr "ویرایش"
+
+msgid "Editing a plan does not change existing customer settings."
+msgstr "با ویرایش طرح، تنظیمات مشتریان فعلی تغییر نمی‌کند."
+
+msgid "These settings are saved in the panel. VPN access is not connected yet."
+msgstr "تنظیمات در پنل ذخیره می‌شوند. دسترسی به VPN هنوز به پنل متصل نشده است."
+
+msgid "Protocols"
+msgstr "پروتکل‌ها"
+
+msgid "Save"
+msgstr "ذخیره"
+
+msgid "Cancel"
+msgstr "انصراف"
+
+msgid "Display name"
+msgstr "نام نمایشی"
+
+msgid "Plan"
+msgstr "طرح"
+
+msgid "Simultaneous connections"
+msgstr "اتصال‌های هم‌زمان"
+
+msgid "Expiration (UTC)"
+msgstr "زمان انقضا (UTC)"
+
+msgid "%(days)s days after first use"
+msgstr "%(days)s روز پس از اولین استفاده"
+
+msgid "Traffic limit (GiB)"
+msgstr "سقف ترافیک (GiB)"
+
+msgid "Upload"
+msgstr "ارسال"
+
+msgid "Download"
+msgstr "دریافت"
+
+msgid "Days"
+msgstr "روز"
+
+msgid "Extend"
+msgstr "تمدید"
+
+msgid "Reset traffic"
+msgstr "صفر کردن مصرف ترافیک"
+
+msgid "Are you sure?"
+msgstr "مطمئن هستید؟"
+
+msgid "Yes"
+msgstr "بله"
+
+msgid "Devices"
+msgstr "دستگاه‌ها"
+
+msgid "No devices yet."
+msgstr "هنوز دستگاهی ثبت نشده است."
+
+msgid "Add device"
+msgstr "افزودن دستگاه"
+
+msgid "Disable"
+msgstr "غیرفعال کردن"
+
+msgid "Enable"
+msgstr "فعال کردن"
+
+msgid "Leave blank for unlimited traffic. 1 GiB = 1,073,741,824 bytes."
+msgstr "برای ترافیک نامحدود خالی بگذارید. هر GiB برابر ۱٬۰۷۳٬۷۴۱٬۸۲۴ بایت است."
+
+msgid "Leave blank for no limit."
+msgstr "برای نامحدود بودن خالی بگذارید."
+
+msgid "Days after first use"
+msgstr "تعداد روز پس از اولین استفاده"
+
+msgid "Plan name"
+msgstr "نام طرح"
+
+msgid "VPN username"
+msgstr "نام کاربری VPN"
+
+msgid "Use lowercase English letters, numbers, dots, dashes or underscores. Start with a letter or number."
+msgstr "از حروف کوچک انگلیسی، عدد، نقطه، خط تیره یا زیرخط استفاده کنید. با حرف یا عدد شروع کنید."
+
+msgid "Email"
+msgstr "ایمیل"
+
+msgid "Mobile"
+msgstr "شماره همراه"
+
+msgid "Notes"
+msgstr "یادداشت"
+
+msgid "Enabled"
+msgstr "فعال"
+
+msgid "Disabled"
+msgstr "غیرفعال"
+
+msgid "Expired"
+msgstr "منقضی شده"
+
+msgid "Limit reached"
+msgstr "پایان ترافیک"
+
+msgid "Awaiting first use"
+msgstr "در انتظار اولین استفاده"
+
+msgid "Device name"
+msgstr "نام دستگاه"
+
+msgid "Select at least one protocol."
+msgstr "حداقل یک پروتکل انتخاب کنید."
+
+msgid "Choose a date or a number of days, not both."
+msgstr "فقط یکی از تاریخ انقضا یا تعداد روز را وارد کنید."
+
+msgid "Apply a plan"
+msgstr "اعمال طرح"
+
+msgid "Use the settings below"
+msgstr "استفاده از تنظیمات زیر"
+
+msgid "A plan replaces the limits, expiration and protocols below. Usage stays the same."
+msgstr "طرح جایگزین محدودیت‌ها، زمان انقضا و پروتکل‌های زیر می‌شود. مصرف قبلی تغییر نمی‌کند."
+
+msgid "Leave both expiration fields blank for no expiration."
+msgstr "برای اعتبار نامحدود هر دو قسمت مربوط به انقضا را خالی بگذارید."
+
+msgid "This device name is already in use."
+msgstr "این نام دستگاه قبلاً استفاده شده است."
+
+msgid "Enter a number of days from 1 to 36500."
+msgstr "تعداد روز باید بین ۱ تا ۳۶۵۰۰ باشد."
+
+msgid "This account has no expiration."
+msgstr "این حساب تاریخ انقضا ندارد."
+
+msgid "Unknown action."
+msgstr "عملیات ناشناخته است."
+
+msgid "This name is already in use."
+msgstr "این نام قبلاً استفاده شده است."

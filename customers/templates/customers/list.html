@@ -1,0 +1,35 @@
+{% extends "base.html" %}{% load i18n %}
+{% block title %}{% if kind == "plans" %}{% translate "Plans" %}{% else %}{% translate "Customers" %}{% endif %} · FusionPanel{% endblock %}
+{% block content %}
+<div class="row">
+{% if kind == "plans" %}
+<h1>{% translate "Plans" %} · {{ page.paginator.count }}</h1>
+<a class="primary" href="{% url 'plans-new' %}">+ {% translate "Add plan" %}</a>
+{% else %}
+<h1>{% translate "Customers" %} · {{ page.paginator.count }}</h1>
+<a class="primary" href="{% url 'customers-new' %}">+ {% translate "Add customer" %}</a>
+{% endif %}
+</div>
+<section>
+<form class="row" method="get">
+<input name="q" dir="auto" value="{{ q }}" maxlength="100" aria-label="{% translate 'Search' %}" placeholder="{% translate 'Search' %}">
+<button>{% translate "Search" %}</button>
+{% if q %}<a href="{{ request.path }}">{% translate "Clear" %}</a>{% endif %}
+</form>
+{% for item in page %}
+<a class="record" href="{% if kind == 'plans' %}{% url 'plans-edit' item.pk %}{% else %}{% url 'customer' item.pk %}{% endif %}">
+<span><bdi>{{ item }}</bdi> {% if item.display_name %} · <bdi>{{ item.display_name }}</bdi>{% endif %}
+<small dir="ltr">{{ item.protocols|join:" · " }}</small></span>
+{% if kind == "plans" %}<span>{% if item.quota_gib %}{{ item.quota_gib }} GiB{% else %}{% translate "Unlimited" %}{% endif %}</span>
+{% else %}<span class="badge {{ item.state }}">{{ item.label }}</span>{% endif %}
+</a>
+{% empty %}
+<p class="empty">{% if q %}{% translate "No matches." %}{% elif kind == "plans" %}{% translate "Create a plan to reuse the same settings for several customers." %}{% else %}{% translate "Add your first customer to get started." %}{% endif %}</p>
+{% endfor %}
+{% if page.has_other_pages %}<nav>
+{% if page.has_previous %}<a href="?page={{ page.previous_page_number }}&amp;q={{ q|urlencode }}">{% translate "Previous" %}</a>{% endif %}
+{{ page.number }} / {{ page.paginator.num_pages }}
+{% if page.has_next %}<a href="?page={{ page.next_page_number }}&amp;q={{ q|urlencode }}">{% translate "Next" %}</a>{% endif %}
+</nav>{% endif %}
+</section>
+{% endblock %}

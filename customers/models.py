@@ -1,0 +1,188 @@
+import uuid
+from datetime import timedelta
+
+from django.conf import settings
+from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
+from django.db import models
+from django.db.models import Q
+from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
+
+GIB = 1024**3
+PROTOCOLS = {"openvpn": "OpenVPN", "amneziawg": "AmneziaWG", "trusttunnel": "TrustTunnel"}
+positive = [MinValueValidator(1)]
+days = [*positive, MaxValueValidator(36500)]
+
+
+class Record(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        abstract = True
+
+
+class Policy(Record):
+    openvpn = models.BooleanField("OpenVPN", default=False)
+    amneziawg = models.BooleanField("AmneziaWG", default=False)
+    trusttunnel = models.BooleanField("TrustTunnel", default=False)
+    quota_gib = models.PositiveIntegerField(
+        _("Traffic limit (GiB)"),
+        null=True,
+        blank=True,
+        validators=positive,
+        help_text=_("Leave blank for unlimited traffic. 1 GiB = 1,073,741,824 bytes."),
+    )
+    connections = models.PositiveIntegerField(
+        _("Simultaneous connections"),
+        null=True,
+        blank=True,
+        validators=positive,
+        help_text=_("Leave blank for no limit."),
+    )
+    duration = models.PositiveIntegerField(
+        _("Days after first use"), null=True, blank=True, validators=days
+    )
+
+    @property
+    def protocols(self):
+        return [label for key, label in PROTOCOLS.items() if getattr(self, key)]
+
+    class Meta:
+        abstract = True
+        constraints = (
+            models.CheckConstraint(
+                condition=Q(openvpn=True) | Q(amneziawg=True) | Q(trusttunnel=True),
+                name="%(class)s_protocol",
+            ),
+            models.CheckConstraint(
+                condition=Q(quota_gib__gt=0, connections__gt=0, duration__gt=0), name="%(class)s_limits"
+            ),
+        )
+
+
+class Plan(Policy):
+    name = models.CharField(_("Plan name"), max_length=80, unique=True)
+
+    class Meta(Policy.Meta):
+        ordering = ("name",)
+
+    def __str__(self):
+        return self.name
+
+
+class Customer(Policy):
+    username = models.CharField(
+        _("VPN username"),
+        max_length=64,
+        unique=True,
+        validators=[
+            RegexValidator(
+                r"\A[a-z0-9][a-z0-9_.-]*\Z",
+                _(
+                    "Use lowercase English letters, numbers, dots, dashes or underscores. Start with a letter or number."
+                ),
+            )
+        ],
+    )
+    display_name = models.CharField(_("Display name"), max_length=100, blank=True)
+    email = models.EmailField(_("Email"), blank=True)
+    mobile = models.CharField(_("Mobile"), max_length=32, blank=True)
+    notes = models.TextField(_("Notes"), blank=True, max_length=2000)
+    plan = models.ForeignKey(
+        Plan, on_delete=models.PROTECT, null=True, blank=True, verbose_name=_("Plan")
+    )
+    enabled = models.BooleanField(_("Enabled"), default=True)
+    expires_at = models.DateTimeField(_("Expiration (UTC)"), null=True, blank=True)
+    first_use = models.DateTimeField(null=True, editable=False)
+    usage_period = models.UUIDField(default=uuid.uuid4, editable=False)
+    uploaded = models.PositiveBigIntegerField(default=0, editable=False)
+    downloaded = models.PositiveBigIntegerField(default=0, editable=False)
+
+    class Meta(Policy.Meta):
+        ordering = ("username",)
+        constraints = Policy.Meta.constraints + (
+            models.CheckConstraint(
+                condition=Q(duration=None) | Q(expires_at=None), name="one_expiry_mode"
+            ),
+        )
+
+    @property
+    def deadline(self):
+        if self.duration and self.first_use:
+            return self.first_use + timedelta(days=self.duration)
+        return self.expires_at
+
+    def state_at(self, now):
+        if not self.enabled:
+            return "disabled"
+        if self.deadline and self.deadline <= now:
+            return "expired"
+        if self.quota_gib and self.uploaded + self.downloaded >= self.quota_gib * GIB:
+            return "exhausted"
+        if self.duration and not self.first_use:
+            return "waiting"
+        return "enabled"
+
+    @property
+    def state(self):
+        return self.state_at(timezone.now())
+
+    @property
+    def label(self):
+        return {
+            "disabled": _("Disabled"),
+            "enabled": _("Enabled"),
+            "expired": _("Expired"),
+            "exhausted": _("Limit reached"),
+            "waiting": _("Awaiting first use"),
+        }[self.state]
+
+    def __str__(self):
+        return self.username
+
+
+class Device(Record):
+    customer = models.ForeignKey(Customer, related_name="devices", on_delete=models.PROTECT)
+    name = models.CharField(_("Device name"), max_length=80)
+    enabled = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ("name",)
+        constraints = (
+            models.UniqueConstraint(fields=["customer", "name"], name="unique_device_per_customer"),
+        )
+
+
+class Audit(Record):
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)
+    kind = models.CharField(max_length=24)
+    target = models.UUIDField()
+    action = models.CharField(max_length=24)
+
+    class Meta:
+        ordering = ("-created_at",)
+
+
+class Counter(Record):
+    """A generation begins with zero bytes and is never reused after a restart."""
+
+    device = models.ForeignKey(Device, on_delete=models.PROTECT)
+    protocol = models.CharField(max_length=16, choices=tuple(PROTOCOLS.items()))
+    generation = models.UUIDField()
+    uploaded = models.PositiveBigIntegerField(default=0)
+    downloaded = models.PositiveBigIntegerField(default=0)
+
+    class Meta:
+        constraints = (
+            models.UniqueConstraint(
+                fields=("device", "protocol", "generation"), name="one_counter_generation"
+            ),
+        )
+
+
+class Usage(Record):
+    counter = models.ForeignKey(Counter, on_delete=models.PROTECT)
+    period = models.UUIDField(db_index=True)
+    uploaded = models.PositiveBigIntegerField()
+    downloaded = models.PositiveBigIntegerField()

@@ -1,5 +1,5 @@
 from django.contrib.auth.views import LogoutView
-from django.urls import path
+from django.urls import include, path
 from django.views.i18n import set_language
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
@@ -13,6 +13,7 @@ def api_root(request):
 
 
 urlpatterns = [
+    path("", include("customers.urls")),
     path("", dashboard, name="dashboard"),
     path("login/", OperatorLogin.as_view(), name="login"),
     path("logout/", LogoutView.as_view(), name="logout"),

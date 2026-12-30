@@ -1,0 +1,43 @@
+{% extends "base.html" %}{% load i18n %}
+{% block title %}{{ customer.username }} · FusionPanel{% endblock %}
+{% block content %}
+<div class="row"><h1><bdi>{{ customer.username }}</bdi></h1>
+<a class="primary" href="{% url 'customers-edit' customer.pk %}">{% translate "Edit" %}</a></div>
+<p>{% translate "These settings are saved in the panel. VPN access is not connected yet." %}</p>
+{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+<section>
+<div class="row"><span class="badge {{ customer.state }}">{{ customer.label }}</span>
+<form method="post" action="{% url 'customer-update' customer.pk %}">{% csrf_token %}
+{% include "customers/toggle.html" with item=customer %}
+</form></div>
+<dl>
+{% if customer.display_name %}<dt>{% translate "Display name" %}</dt><dd><bdi>{{ customer.display_name }}</bdi></dd>{% endif %}
+{% if customer.plan %}<dt>{% translate "Plan" %}</dt><dd><bdi>{{ customer.plan }}</bdi></dd>{% endif %}
+<dt>{% translate "Protocols" %}</dt><dd dir="ltr">{{ customer.protocols|join:", " }}</dd>
+<dt>{% translate "Simultaneous connections" %}</dt><dd>{{ customer.connections|default_if_none:"∞" }}</dd>
+<dt>{% translate "Expiration (UTC)" %}</dt><dd>{% if customer.deadline %}<bdi dir="ltr">{{ customer.deadline|date:"Y-m-d H:i" }}</bdi>{% elif customer.duration %}{% blocktranslate with days=customer.duration %}{{ days }} days after first use{% endblocktranslate %}{% else %}{% translate "Unlimited" %}{% endif %}</dd>
+<dt>{% translate "Traffic limit (GiB)" %}</dt><dd>{{ customer.quota_gib|default_if_none:"∞" }}</dd>
+<dt>{% translate "Upload" %}</dt><dd>{{ customer.uploaded|filesizeformat }}</dd>
+<dt>{% translate "Download" %}</dt><dd>{{ customer.downloaded|filesizeformat }}</dd>
+</dl>
+{% if customer.duration or customer.expires_at %}
+<form class="row actions" method="post" action="{% url 'customer-update' customer.pk %}">{% csrf_token %}
+<input type="number" required min="1" max="36500" name="days" placeholder="{% translate 'Days' %}" aria-label="{% translate 'Days' %}">
+<button name="action" value="extend">{% translate "Extend" %}</button></form>
+{% endif %}
+<details><summary>{% translate "Reset traffic" %}</summary>
+<form class="row" method="post" action="{% url 'customer-update' customer.pk %}">{% csrf_token %}
+{% translate "Are you sure?" %}<button name="action" value="reset">{% translate "Yes" %}</button></form></details>
+</section>
+<section>
+<h2>{% translate "Devices" %}</h2>
+{% for device in customer.devices.all %}
+<form class="record" method="post" action="{% url 'device-update' customer.pk device.pk %}">{% csrf_token %}
+<bdi>{{ device.name }}</bdi>{% include "customers/toggle.html" with item=device %}</form>
+{% empty %}<p>{% translate "No devices yet." %}</p>{% endfor %}
+<form method="post" action="{% url 'customer-update' customer.pk %}">{% csrf_token %}
+{{ form.as_p }}
+<button name="action" value="add">{% translate "Add device" %}</button>
+</form>
+</section>
+{% endblock %}
