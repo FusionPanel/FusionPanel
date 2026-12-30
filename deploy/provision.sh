@@ -50,7 +50,7 @@ packages=(python3-venv postgresql curl nginx certbot openssl)
 if ! dpkg-query -W -f='${db:Status-Status}\n' "${packages[@]}" 2>/dev/null | grep -cx installed | grep -qx "${#packages[@]}"; then
     progress "Updating the software list" "Check the internet connection and try again."
     apt-get update
-    progress "Installing required software" "Check available disk space and try again."
+    progress "Installing required software" "Check available disk space and try again." software
     if ! dpkg-query -W -f='${Status}' nginx 2>/dev/null | grep -q 'install ok installed'; then
         install -d -m 0755 /var/lib/fusionpanel
         touch /var/lib/fusionpanel/managed-nginx

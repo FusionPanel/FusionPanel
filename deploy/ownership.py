@@ -76,7 +76,7 @@ def install_packages(packages):
         Path("/var/lib/postgresql").glob("*/*")
     )
     try:
-        subprocess.run(["apt-get", "-y", *args], check=True, env=ENV)
+        subprocess.run(["apt-get", "-o", "APT::Status-Fd=1", "-y", *args], check=True, env=ENV)
     finally:
         added = additions & installed()
         state = load()

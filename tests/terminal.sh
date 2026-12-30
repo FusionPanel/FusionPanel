@@ -58,3 +58,25 @@ grep -q 'Downloading file 2' "$tmp/screen"
 grep -q 'Installing panel software' "$tmp/screen"
 if grep -Eq 'first.whl|Downloading file 3|Installing collected' "$tmp/screen"; then exit 1; fi
 echo "Live download checks passed"
+
+cat > "$tmp/software.sh" <<'MOCK'
+set -eu
+source deploy/terminal.sh
+install_log=$1
+start_progress
+progress "Installing required software" "Retry." software
+echo 'dlstatus:1:33.7500:Retrieving private-package'
+sleep 1.6
+echo 'pmstatus:private-package:62.4000:Unpacking private-package'
+sleep 1.6
+echo 'pmstatus:dpkg-exec:100.0000:Running dpkg'
+sleep 1.6
+complete_step
+MOCK
+TERM=xterm LANG=C.UTF-8 script -qec "bash '$tmp/software.sh' '$tmp/software.log'" /dev/null > "$tmp/screen"
+grep -q 'Downloading software 33%' "$tmp/screen"
+grep -q 'Installing software 62%' "$tmp/screen"
+grep -q 'Finishing setup' "$tmp/screen"
+grep -q '✓  Installing required software' "$tmp/screen"
+if grep -Eq 'private-package|dpkg|pmstatus|dlstatus' "$tmp/screen"; then exit 1; fi
+echo "Required software progress checks passed"

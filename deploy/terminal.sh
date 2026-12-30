@@ -112,6 +112,20 @@ complete_step() {
     fi
 }
 # Only display our own labels. Never copy package output to the terminal.
+software_status() {
+    awk -F: '
+        /^--- / { label="Checking required software"; percent="" }
+        /^(dlstatus|pmstatus):/ && $3 ~ /^[0-9]+([.][0-9]+)?$/ && $3 <= 100 {
+            label=($1 == "dlstatus" ? "Downloading software" : "Installing software")
+            percent=" " int($3) "%"
+            if ($1 == "pmstatus" && $3 >= 100) {
+                label="Finishing setup"
+                percent=""
+            }
+        }
+        END { print label percent }
+    ' "$install_log"
+}
 package_status() {
     awk '
         /^--- / { files=0; installing=0 }
@@ -137,8 +151,11 @@ progress() {
             status=$current_step
             ticks=0
             while kill -0 "$$" 2>/dev/null; do
-                if [[ $mode == packages ]] && (( ticks % 5 == 0 )); then
-                    status=$(package_status)
+                if (( ticks % 5 == 0 )); then
+                    case $mode in
+                        packages) status=$(package_status) ;;
+                        software) status=$(software_status) ;;
+                    esac
                 fi
                 printf '\r\033[K  %s%s%s  %s  %s%ss%s' "$gold" "${frames:ticks%${#frames}:1}" "$reset" \
                     "$status" "$muted" "$((SECONDS-started))" "$reset" >&3
