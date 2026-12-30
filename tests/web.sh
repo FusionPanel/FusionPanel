@@ -19,6 +19,13 @@ read_domain <<< $'panel.test;bad\nPANEL.TEST'
 [[ $domain == panel.test ]]
 read_admin <<< $'operator\nshort\nTest-phrase-only\nTest-phrase-only'
 [[ $admin_name == operator && $admin_secret == Test-phrase-only ]]
+review=$(
+    admins=0 channel=stable
+    web_preflight() { :; }
+    collect_setup <<< $'panel.test\n443\noperator\nTest-phrase-only\nTest-phrase-only\n1'
+)
+grep -Eq 'Username.*operator' <<< "$review"
+if grep -Eq 'Sign-in|Continuing accepts|Test-phrase-only' <<< "$review"; then exit 1; fi
 state=inactive
 mock_rules=''
 web_preflight

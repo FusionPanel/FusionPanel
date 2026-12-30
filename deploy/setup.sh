@@ -93,11 +93,10 @@ collect_setup() {
         if [[ ${admins:?} == 0 ]]; then read_admin; fi
         section "Review settings"
         detail Panel "$panel_url"
-        detail Sign-in "${admin_name:-Keep existing administrator}"
+        if [[ -n ${admin_name:-} ]]; then detail Username "$admin_name"; fi
         detail Firewall Automatic
         if [[ $cert_mode == dns ]]; then
             detail Certificate "Let's Encrypt"
-            notice "Continuing accepts https://letsencrypt.org/repository/"
         else
             detail Certificate "Self-signed"
         fi

@@ -200,8 +200,6 @@ def wizard(name):
                     valid=lambda p: p.startswith("/") and Path(p).is_file(),
                     hint="Enter an existing absolute file path.",
                 )
-        if config["certificate"] == "Let's Encrypt":
-            print("     Continuing accepts https://letsencrypt.org/repository/")
         return config
     used = networks()
     if name == "OpenVPN":

@@ -27,6 +27,8 @@ offers the development build. No email, Git checkout or GitHub login is required
    and enter the password twice. Passwords are hidden.
 4. Review the summary. Choose **1** to continue, **2** to edit or **0** to cancel.
 5. Open the printed URL. With a domain, the installer uses Let's Encrypt.
+   Requesting a Let's Encrypt certificate for the panel or TrustTunnel
+   automatically accepts the [subscriber agreement](https://letsencrypt.org/repository/).
    IP mode uses a self-signed certificate. Compare its SHA-256 fingerprint
    in your browser with the one printed in the trusted SSH session before
    entering credentials. Do not proceed if the fingerprints differ.
