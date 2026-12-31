@@ -1,8 +1,12 @@
 from django.urls import path
 
-from . import api, profiles, views
+from . import api, portal, profiles, views
 
 urlpatterns = [
+    path("client/<uuid:link>/", portal.client, name="client"),
+    path("client/<uuid:link>/devices/<uuid:device_id>/", portal.device, name="client-device"),
+    path("client/<uuid:link>/code.png", portal.code, name="client-code"),
+    path("customers/<uuid:pk>/portal/", portal.manage, name="portal-manage"),
     path("customers/<uuid:pk>/password/", profiles.password, name="vpn-password"),
     path("customers/<uuid:pk>/devices/<uuid:device_id>/openvpn/", profiles.profile, name="profile"),
     path("customers/<uuid:pk>/", views.customer, name="customer"),

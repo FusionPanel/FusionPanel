@@ -308,3 +308,102 @@ msgstr "فایل ساخته نشد. بررسی کنید که این گزینه O
 
 msgid "VPN password saved"
 msgstr "رمز عبور VPN ذخیره شد"
+
+msgid "Customer portal"
+msgstr "صفحه مشتری"
+
+msgid "Copy these details now. The master password is shown only once."
+msgstr "این اطلاعات را اکنون کپی کنید. رمز اصلی فقط یک بار نمایش داده می‌شود."
+
+msgid "Your personal page"
+msgstr "صفحه شخصی شما"
+
+msgid "Master password"
+msgstr "رمز اصلی"
+
+msgid "Copied"
+msgstr "کپی شد"
+
+msgid "Select and copy the text above."
+msgstr "متن بالا را انتخاب و کپی کنید."
+
+msgid "Copy customer details"
+msgstr "کپی اطلاعات مشتری"
+
+msgid "Personal link"
+msgstr "لینک شخصی"
+
+msgid "Copy link"
+msgstr "کپی لینک"
+
+msgid "Open portal"
+msgstr "باز کردن صفحه مشتری"
+
+msgid "Reset master password"
+msgstr "بازنشانی رمز اصلی"
+
+msgid "The old password will stop working."
+msgstr "رمز قبلی دیگر کار نخواهد کرد."
+
+msgid "Create master password"
+msgstr "ساخت رمز اصلی"
+
+msgid "Replace link"
+msgstr "تغییر لینک"
+
+msgid "The old link will stop working. The password stays the same."
+msgstr "لینک قبلی از اعتبار می‌افتد. رمز اصلی تغییر نمی‌کند."
+
+msgid "My VPN"
+msgstr "سرویس VPN من"
+
+msgid "VPN access is paused. Contact your provider to restore access."
+msgstr "دسترسی به VPN متوقف شده است. برای فعال‌سازی دوباره با ارائه‌دهنده سرویس تماس بگیرید."
+
+msgid "Traffic remaining"
+msgstr "ترافیک باقی‌مانده"
+
+msgid "Traffic used"
+msgstr "ترافیک مصرفی"
+
+msgid "Connect with OpenVPN"
+msgstr "اتصال با OpenVPN"
+
+msgid "Install the app on your device."
+msgstr "برنامه را روی دستگاه خود نصب کنید."
+
+msgid "Download your device file below and import it into OpenVPN."
+msgstr "فایل دستگاه خود را از پایین صفحه دانلود و در OpenVPN وارد کنید."
+
+msgid "Connect using your VPN username and VPN password. Your master password is only for this page."
+msgstr "با نام کاربری و رمز VPN وصل شوید. رمز اصلی فقط برای ورود به این صفحه است."
+
+msgid "Downloads are unavailable. Contact your provider."
+msgstr "دانلود در دسترس نیست. با ارائه‌دهنده سرویس تماس بگیرید."
+
+msgid "A new file replaces your old file and disconnects this device."
+msgstr "فایل جدید جایگزین فایل قبلی می‌شود و اتصال این دستگاه را قطع می‌کند."
+
+msgid "Open on phone"
+msgstr "باز کردن در گوشی"
+
+msgid "Scan to open this page on your phone. Your master password is required."
+msgstr "برای باز کردن این صفحه در گوشی، کد را اسکن کنید. ورود به رمز اصلی نیاز دارد."
+
+msgid "Change master password"
+msgstr "تغییر رمز اصلی"
+
+msgid "Current master password"
+msgstr "رمز اصلی فعلی"
+
+msgid "New master password"
+msgstr "رمز اصلی جدید"
+
+msgid "Too many attempts. Try again in five minutes."
+msgstr "تعداد تلاش‌ها زیاد است. پنج دقیقه دیگر دوباره تلاش کنید."
+
+msgid "Incorrect master password."
+msgstr "رمز اصلی اشتباه است."
+
+msgid "Use 12 to 128 characters and choose a different password."
+msgstr "یک رمز متفاوت با ۱۲ تا ۱۲۸ نویسه انتخاب کنید."

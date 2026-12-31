@@ -1,0 +1,35 @@
+{% load i18n %}
+<section class="access">
+<h2>{% translate "Customer portal" %}</h2>
+{% if initial_password %}
+<p class="ok">{% translate "Copy these details now. The master password is shown only once." %}</p>
+<textarea id="customer-details" readonly rows="5" dir="auto">{% translate "Your personal page" %}
+{{ portal_url }}
+
+{% translate "Master password" %}
+{{ initial_password }}</textarea>
+<button type="button" class="primary" data-copy="customer-details" data-copied="{% translate 'Copied' %}" data-fallback="{% translate 'Select and copy the text above.' %}" data-page="{% url 'customer' customer.pk %}">{% translate "Copy customer details" %}</button>
+{% else %}
+<input readonly id="customer-details" aria-label="{% translate 'Personal link' %}" dir="ltr" value="{{ portal_url }}">
+<div class="row">
+<button type="button" data-copy="customer-details" data-copied="{% translate 'Copied' %}" data-fallback="{% translate 'Select and copy the text above.' %}">{% translate "Copy link" %}</button>
+<a href="{{ portal_url }}" rel="noreferrer" target="_blank">{% translate "Open portal" %}</a>
+</div>
+{% endif %}
+<span role="status" aria-live="polite"></span>
+<div class="row">
+<form method="post" action="{% url 'portal-manage' customer.pk %}">{% csrf_token %}
+{% if customer.portal.password %}
+<details><summary>{% translate "Reset master password" %}</summary>
+<p>{% translate "The old password will stop working." %}</p>
+<button name="action" value="reset">{% translate "Reset master password" %}</button></details>
+{% else %}<button name="action" value="reset">{% translate "Create master password" %}</button>{% endif %}
+</form>
+<form method="post" action="{% url 'portal-manage' customer.pk %}">{% csrf_token %}
+<details><summary>{% translate "Replace link" %}</summary>
+<p>{% translate "The old link will stop working. The password stays the same." %}</p>
+<button name="action" value="rotate">{% translate "Replace link" %}</button></details>
+</form>
+</div>
+<script src="/assets/portal.js" defer></script>
+</section>

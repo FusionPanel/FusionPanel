@@ -13,6 +13,7 @@ from rest_framework.response import Response
 
 from accounts.views import is_operator
 
+from .access import address, initial_password
 from .forms import CustomerForm, DeviceForm, PlanForm
 from .models import Customer, Device, Plan
 from .services import change, save_form
@@ -87,7 +88,13 @@ def write(request, form_class, record=None):
     if not form.is_valid():
         return Response({"errors": form.errors.get_json_data()}, status=400)
     saved = save_form(request.user, form)
-    return Response(serialize(saved, True), status=201 if request.method == "POST" else 200)
+    result = serialize(saved, True)
+    if isinstance(saved, Customer) and request.method == "POST":
+        result.update(
+            portal_url=address(request, saved.portal),
+            initial_master_password=initial_password(saved.portal),
+        )
+    return Response(result, status=201 if request.method == "POST" else 200)
 
 
 @operator_api(["GET", "POST"])

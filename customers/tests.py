@@ -47,7 +47,7 @@ class CustomerTests(TestCase):
             "/customers/new/", {"username": "Bob", "apply_plan": plan.pk, "enabled": "on"}
         )
         item = Customer.objects.get(username="bob")
-        self.assertRedirects(response, f"/customers/{item.pk}/")
+        self.assertContains(response, str(item.portal.link))
         self.assertEqual(item.duration, 30)
         plan.duration = 10
         plan.save()

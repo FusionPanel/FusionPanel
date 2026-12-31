@@ -60,3 +60,14 @@ dd,bdi{overflow-wrap:anywhere}
 .usage progress+progress{accent-color:#cd99ff}
 .legend span:first-child{color:#57d9ef}
 .legend span:last-child{color:#cd99ff}
+.access textarea,.access input{margin:12px 0;overflow-wrap:anywhere}
+.access [role=status]{color:#80f3c0;margin-inline-start:12px}
+.access details,.record details{margin-top:8px}
+.access p+button,.record p+form{margin-top:10px}
+.qr{display:block;width:min(220px,100%);margin:15px auto;border-radius:8px}
+.quota{width:100%;height:18px;accent-color:#68dafa;margin:5px 0 18px}
+li+li{margin-top:12px}
+:target.record{border-color:#68dafa}
+.apps{display:flex;gap:8px;flex-wrap:wrap;margin-block:15px}
+.apps a{padding:6px 12px;background:#17384c;border-radius:10px}
+[dir=rtl] .apps{justify-content:flex-end}

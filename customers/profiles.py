@@ -70,6 +70,13 @@ def profile(request, pk, device_id):
         device.save(update_fields=["certificate"])
         log(request.user, device, "revoke_certificate")
         return redirect("customer", pk=pk)
+    result = download(user, device, transport, request.user)
+    if isinstance(result, str):
+        return detail(request, user, error=result)
+    return result
+
+
+def download(user, device, transport, actor):
     if (
         transport not in ("tcp", "udp")
         or not user.openvpn
@@ -77,21 +84,17 @@ def profile(request, pk, device_id):
         or not user.vpn_password
         or not device.enabled
     ):
-        return detail(request, user, error=_("Enable OpenVPN and set a VPN password first."))
-    if not cache.add(f"profile:{request.user.pk}:{device.pk}", True, timeout=3):
-        return detail(request, user, error=_("Wait a few seconds and try again."))
+        return _("Enable OpenVPN and set a VPN password first.")
+    if not cache.add(f"profile:{device.pk}", True, timeout=3):
+        return _("Wait a few seconds and try again.")
     identity = uuid.uuid4()
     try:
         payload = request_profile(identity, transport)
     except (OSError, ValueError):
-        return detail(
-            request,
-            user,
-            error=_("Could not create the file. Check that this OpenVPN option is installed."),
-        )
+        return _("Could not create the file. Check that this OpenVPN option is installed.")
     device.certificate = identity
     device.save(update_fields=["certificate"])
-    log(request.user, device, "issue_" + transport)
+    log(actor, device, "issue_" + transport)
     response = HttpResponse(payload, content_type="application/x-openvpn-profile")
     response["Content-Disposition"] = (
         f'attachment; filename="fusionpanel-{device.pk.hex[:12]}-{transport}.ovpn"'

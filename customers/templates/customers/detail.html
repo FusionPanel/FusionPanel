@@ -4,6 +4,7 @@
 <div class="row"><h1><bdi>{{ customer.username }}</bdi></h1>
 <a class="primary" href="{% url 'customers-edit' customer.pk %}">{% translate "Edit" %}</a></div>
 
+{% include "customers/portal_access.html" %}
 {% if error %}<p role="alert">{{ error }}</p>{% endif %}
 <section>
 <div class="row"><span class="badge {{ customer.state }}">{{ customer.label }}</span>

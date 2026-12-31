@@ -192,6 +192,36 @@ approval, starts the first-use clock at session establishment and rechecks
 policy every two seconds. Disconnects and database delays can extend that
 interval. Quota overshoot is possible. Only OpenVPN is connected so far.
 
+## Customer portal
+
+Creating a customer generates a personal link and a separate master
+password. Choose **Copy customer details** before leaving the page and
+share the message privately. Existing customers can use **Create master
+password** on their customer record after upgrading. No email is required.
+
+* **Copy link** copies the address without the password.
+* **Replace link** invalidates the old address and all portal sessions.
+  The password stays the same.
+* **Reset master password** shows a new password once, invalidates existing
+  portal sessions and keeps the link. Neither action changes VPN credentials.
+
+The customer opens `/client/<uuid>/`, enters their master password and
+can review usage, remaining traffic, plan, expiration and devices. Sessions
+last up to 12 hours. Five failed attempts in a five-minute window temporarily
+block password checks for that portal. Customers can change their master
+password using the current one. The portal requires HTTPS.
+
+OpenVPN downloads require an eligible account, an enabled device and a
+configured VPN password. New downloads replace that device’s certificate.
+The portal lists running transports, links to official apps and explains how
+to import the file. Scan a device QR code with a phone camera to open the
+protected page. The code contains a link and device anchor only. It does
+not contain a password, profile or private key. Expired customers can still
+check their account. No profile is issued while access is paused.
+
+The operator API returns `portal_url` and `initial_master_password` once in
+the customer creation response. Keep this response out of logs.
+
 ### Operator API
 
 Use a superuser session with CSRF protection and JSON request bodies.

@@ -5,6 +5,8 @@ from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
 from django.db.models import Q
+from django.db.models.signals import post_save
+from django.dispatch import receiver
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
@@ -203,3 +205,18 @@ class Session(Record):
         indexes = (
             models.Index(fields=["device"], condition=Q(ended_at=None), name="open_device_sessions"),
         )
+
+
+class Portal(models.Model):
+    customer = models.OneToOneField(Customer, primary_key=True, on_delete=models.CASCADE)
+    link = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    password = models.CharField(max_length=128, blank=True, editable=False)
+    version = models.UUIDField(default=uuid.uuid4, editable=False)
+    failures = models.PositiveSmallIntegerField(default=0)
+    window = models.DateTimeField(null=True)
+
+
+@receiver(post_save, sender=Customer)
+def provision_portal(sender, instance, created, raw, **kwargs):
+    if created and not raw:
+        Portal.objects.create(customer=instance)

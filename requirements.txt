@@ -5,3 +5,4 @@ psycopg==3.3.11
 psycopg-binary==3.3.11
 sqlparse==0.6.1
 gunicorn==27.0.1
+segno==1.6.6

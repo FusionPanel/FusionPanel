@@ -1,0 +1,83 @@
+{% extends "base.html" %}{% load i18n %}
+{% block title %}{% translate "My VPN" %} · FusionPanel{% endblock %}
+{% block content %}
+{% if not signed_in %}
+<section class="login">
+<h1>{% translate "My VPN" %}</h1>
+{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+<form method="post">{% csrf_token %}
+<label for="master">{% translate "Master password" %}</label>
+<input type="password" id="master" dir="ltr" name="password" required maxlength="128" autocomplete="current-password">
+<button class="submit" name="action" value="login">{% translate "Sign in" %}</button>
+</form>
+</section>
+{% else %}
+<div class="row"><h1><bdi>{{ customer.display_name|default:customer.username }}</bdi></h1>
+<span class="badge {{ customer.state }}">{{ customer.label }}</span></div>
+{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+{% if not active %}<p class="empty">{% translate "VPN access is paused. Contact your provider to restore access." %}</p>{% endif %}
+<section>
+<div class="row"><h2>{% translate "Traffic remaining" %}</h2>
+<strong>{% if quota %}{{ remaining|filesizeformat }}{% else %}{% translate "Unlimited" %}{% endif %}</strong></div>
+{% if quota %}<progress class="quota" aria-label="{% translate 'Traffic used' %}" value="{{ used|stringformat:'d' }}" max="{{ quota|stringformat:'d' }}"></progress>{% endif %}
+<dl>
+<dt>{% translate "Traffic used" %}</dt><dd>{{ used|filesizeformat }}</dd>
+<dt>{% translate "Traffic limit (GiB)" %}</dt><dd>{{ customer.quota_gib|default_if_none:"∞" }}</dd>
+<dt>{% translate "Upload" %}</dt><dd>{{ customer.uploaded|filesizeformat }}</dd>
+<dt>{% translate "Download" %}</dt><dd>{{ customer.downloaded|filesizeformat }}</dd>
+{% if customer.plan %}<dt>{% translate "Plan" %}</dt><dd><bdi>{{ customer.plan }}</bdi></dd>{% endif %}
+<dt>{% translate "Expiration (UTC)" %}</dt>
+<dd>{% if customer.deadline %}<bdi dir="ltr">{{ customer.deadline|date:"Y-m-d H:i" }}</bdi>{% elif customer.duration %}{% blocktranslate with days=customer.duration %}{{ days }} days after first use{% endblocktranslate %}{% else %}{% translate "Unlimited" %}{% endif %}</dd>
+<dt>{% translate "Protocols" %}</dt><dd dir="ltr">{{ customer.protocols|join:", " }}</dd>
+<dt>{% translate "VPN username" %}</dt><dd dir="ltr">{{ customer.username }}</dd>
+</dl>
+</section>
+{% if customer.openvpn %}
+<section>
+<h2>{% translate "Connect with OpenVPN" %}</h2>
+<ol>
+<li>{% translate "Install the app on your device." %}
+<a href="https://openvpn.net/client/" target="_blank" rel="noopener noreferrer">OpenVPN Connect ↗</a>
+<div class="apps" dir="ltr">
+<a rel="noopener noreferrer" target="_blank" href="https://play.google.com/store/apps/details?id=net.openvpn.openvpn">Android</a>
+<a rel="noopener noreferrer" target="_blank" href="https://apps.apple.com/us/app/openvpn-connect/id590379981">iOS</a>
+<a rel="noopener noreferrer" target="_blank" href="https://openvpn.net/connect-docs/installation-guide-windows/">Windows</a>
+<a rel="noopener noreferrer" target="_blank" href="https://openvpn.net/connect-docs/macos-installation-guide/">macOS</a>
+<a rel="noopener noreferrer" target="_blank" href="https://openvpn.net/community-docs/openvpn-client-for-linux/">Linux</a>
+</div></li>
+<li>{% translate "Download your device file below and import it into OpenVPN." %}</li>
+<li>{% translate "Connect using your VPN username and VPN password. Your master password is only for this page." %}</li>
+</ol>
+{% if active and not transports %}<p>{% translate "Downloads are unavailable. Contact your provider." %}</p>{% endif %}
+{% for device in customer.devices.all %}
+<div class="record" id="device-{{ device.pk }}">
+<bdi>{{ device.name }}</bdi>
+{% if not device.enabled %}<span class="badge">{% translate "Disabled" %}</span>
+{% elif transports %}
+<details><summary>{% translate "Download" %} · .ovpn</summary>
+<p>{% translate "A new file replaces your old file and disconnects this device." %}</p>
+<form method="post" class="row" action="{% url 'client-device' portal.link device.pk %}">{% csrf_token %}
+{% for kind in transports %}<button name="transport" value="{{ kind }}">{% translate "Download" %} · {{ kind|upper }}</button>{% endfor %}
+</form>
+</details>
+<details><summary>{% translate "Open on phone" %}</summary>
+<p>{% translate "Scan to open this page on your phone. Your master password is required." %}</p>
+<img class="qr" loading="lazy" src="{% url 'client-code' portal.link %}?device={{ device.pk }}" alt="{% translate 'Personal link' %}">
+</details>
+{% endif %}
+</div>
+{% empty %}<p>{% translate "No devices yet." %}</p>{% endfor %}
+</section>
+{% endif %}
+{% include "customers/traffic.html" %}
+<section>
+<details><summary>{% translate "Change master password" %}</summary>
+<form method="post" action="{% url 'client' portal.link %}">{% csrf_token %}
+<label>{% translate "Current master password" %}<input type="password" name="password" required dir="ltr" autocomplete="current-password"></label>
+<label>{% translate "New master password" %}<input type="password" name="new" required minlength="12" maxlength="128" dir="ltr" autocomplete="new-password"></label>
+<label>{% translate "Confirm password" %}<input type="password" name="confirm" required minlength="12" maxlength="128" dir="ltr" autocomplete="new-password"></label>
+<button class="submit" name="action" value="change">{% translate "Save" %}</button>
+</form></details>
+</section>
+{% endif %}
+{% endblock %}

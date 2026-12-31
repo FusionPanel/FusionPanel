@@ -10,6 +10,7 @@ from django.views.decorators.http import require_POST
 
 from accounts.views import is_operator
 
+from .access import address, initial_password
 from .forms import CustomerForm, DeviceForm, PlanForm
 from .models import Customer, Device, Plan
 from .reports import weekly
@@ -51,16 +52,20 @@ def edit(request, kind, pk=None):
         except IntegrityError:
             form.add_error(None, _("This name is already in use."))
         else:
+            if not pk and kind == "customers":
+                return detail(request, saved, secret=initial_password(saved.portal))
             return redirect("customer", pk=saved.pk) if kind == "customers" else redirect("plans")
     return render(request, "customers/edit.html", {"form": form, "kind": kind, "record": record})
 
 
-def detail(request, customer, form=None, error=None):
+def detail(request, customer, form=None, error=None, secret=None):
     return render(
         request,
         "customers/detail.html",
         {
             "customer": customer,
+            "portal_url": address(request, customer.portal),
+            "initial_password": secret,
             "traffic": weekly(customer),
             "form": form or DeviceForm(),
             "error": error,

@@ -70,6 +70,20 @@ Phase 1 assumes operators independently create and maintain Iran-to-Kharej tunne
 - TrustTunnel: use upstream endpoint and native configuration/export mechanisms; generate TOML/deep link/QR, and subscription URLs only where appropriate and supported. Verify per-user traffic API availability and safe credential updates/revocations on the installed release. Do not promise seamless selective live disconnection if upstream lacks it. Investigate and explicitly document/test bounded revocation latency and any impact on other users, then choose the appropriate implementation with the operator.
 - Credentials and device identity must map consistently to customers and usage accounting. Enabling/disabling access must apply across every allowed protocol and every device. Keep panel administrators/reseller ownership scopes and customer ownership boundaries extensible for Phase 2, without implementing speculative reseller screens or distributed services now.
 
+### Customer portal
+
+- Generate a random UUID v4 link per customer and an independent master
+  password. Customers enter only that password on their personal page.
+  Require HTTPS, rate-limit password checks and scope portal sessions and
+  profile downloads to the authenticated customer.
+- Show the administrator a copyable link and password at creation. Support
+  independent link rotation and password reset. Invalidate prior sessions
+  on either change. Customers may change their own master password.
+- Show account status, plan, expiration, usage and remaining traffic,
+  permitted protocols, device profiles, QR links, official client software
+  links and setup instructions in both languages. Expiration must leave
+  account information accessible while blocking new VPN profiles.
+
 ## 6. Persistent accounting and enforcement
 
 - One shared customer traffic quota across permitted protocols and devices, counting upload + download. Track raw bytes separately by direction and protocol; use integer byte units and define the GB/GiB calculation convention in the interface. Unlimited is an explicit state, not a special negative byte count.

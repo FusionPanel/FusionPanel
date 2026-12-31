@@ -19,10 +19,12 @@
 {% if rtl %}<button name="language" value="en" lang="en">English</button>
 {% else %}<button name="language" value="fa" lang="fa">فارسی</button>{% endif %}
 </form>
-{% if user.is_authenticated %}<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>{% translate "Sign out" %}</button></form>{% endif %}
+{% if portal_page %}
+{% if signed_in %}<form method="post" action="{% url 'client' portal.link %}">{% csrf_token %}<button name="action" value="logout">{% translate "Sign out" %}</button></form>{% endif %}
+{% elif user.is_authenticated %}<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>{% translate "Sign out" %}</button></form>{% endif %}
 </nav>
 </header>
-{% if user.is_superuser %}
+{% if user.is_superuser and not portal_page %}
 <nav class="tabs">
 <a href="{% url 'dashboard' %}">{% translate "Overview" %}</a>
 <a href="{% url 'customers' %}">{% translate "Customers" %}</a>
