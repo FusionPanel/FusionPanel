@@ -266,3 +266,45 @@ msgstr "مجموع روزانه شامل مصرف قبل از صفر کردن ت
 
 msgid "No traffic recorded yet."
 msgstr "هنوز ترافیکی ثبت نشده است."
+
+msgid "VPN password"
+msgstr "رمز عبور VPN"
+
+msgid "Change password"
+msgstr "تغییر رمز عبور"
+
+msgid "Set password"
+msgstr "تعیین رمز عبور"
+
+msgid "Confirm password"
+msgstr "تکرار رمز عبور"
+
+msgid "Use this password with your VPN username on all devices."
+msgstr "در همه دستگاه‌ها این رمز را همراه نام کاربری VPN وارد کنید."
+
+msgid "Use 12 to 128 English characters. Include a letter or symbol."
+msgstr "از ۱۲ تا ۱۲۸ نویسه انگلیسی شامل حداقل یک حرف یا نماد استفاده کنید."
+
+msgid "Passwords do not match."
+msgstr "رمزهای عبور یکسان نیستند."
+
+msgid "Only OpenVPN supports customer connections in this build."
+msgstr "در این نسخه مشتریان فقط با OpenVPN می‌توانند متصل شوند."
+
+msgid "Import the file into OpenVPN. A new download replaces the previous file for that device."
+msgstr "فایل را در OpenVPN وارد کنید. با دانلود مجدد، فایل قبلی این دستگاه از اعتبار می‌افتد."
+
+msgid "Revoke file"
+msgstr "لغو اعتبار فایل"
+
+msgid "Enable OpenVPN and set a VPN password first."
+msgstr "ابتدا OpenVPN را فعال و رمز عبور VPN را تعیین کنید."
+
+msgid "Wait a few seconds and try again."
+msgstr "چند ثانیه صبر کنید و دوباره تلاش کنید."
+
+msgid "Could not create the file. Check that this OpenVPN option is installed."
+msgstr "فایل ساخته نشد. بررسی کنید که این گزینه OpenVPN نصب شده باشد."
+
+msgid "VPN password saved"
+msgstr "رمز عبور VPN ذخیره شد"

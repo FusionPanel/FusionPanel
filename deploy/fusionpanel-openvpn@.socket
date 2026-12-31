@@ -1,0 +1,7 @@
+[Socket]
+ListenStream=/run/fusionpanel-openvpn-%i.sock
+SocketMode=0600
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

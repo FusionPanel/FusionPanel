@@ -1,8 +1,10 @@
 from django.urls import path
 
-from . import api, views
+from . import api, profiles, views
 
 urlpatterns = [
+    path("customers/<uuid:pk>/password/", profiles.password, name="vpn-password"),
+    path("customers/<uuid:pk>/devices/<uuid:device_id>/openvpn/", profiles.profile, name="profile"),
     path("customers/<uuid:pk>/", views.customer, name="customer"),
     path("customers/<uuid:pk>/update/", views.update, name="customer-update"),
     path("customers/<uuid:pk>/devices/<uuid:device_id>/", views.update, name="device-update"),

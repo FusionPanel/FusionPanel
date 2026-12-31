@@ -41,7 +41,7 @@ if cleanup_rc=1 bash "$tmp/maintenance.sh" 99 <<< Y; then exit 1; fi
 [[ -f $tmp/var/lib/fusionpanel/uninstall-pending ]]
 bash "$tmp/maintenance.sh" 99 <<< Y
 [[ $(grep -c dropdb "$calls") == 2 ]]
-grep -qx -- '-u fusionpanel -- dropdb --maintenance-db=postgres fusionpanel' "$calls"
+grep -qx -- '-u fusionpanel -- dropdb --force --maintenance-db=postgres fusionpanel' "$calls"
 if grep -q pg_dump "$calls"; then exit 1; fi
 [[ ! -e $tmp/etc/fusionpanel && ! -e $tmp/opt/fusionpanel ]]
 [[ $(ls "$tmp/var/backups/fusionpanel") == prior ]]

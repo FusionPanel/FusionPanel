@@ -140,6 +140,17 @@ activate() {
         fi
         systemctl daemon-reload
     fi
+    if [[ -f $1/deploy/fusionpanel-issue.socket ]]; then
+        install -m 0644 "$1"/deploy/fusionpanel-issue{.socket,@.service} \
+            "$1"/deploy/fusionpanel-openvpn@.{socket,service} /etc/systemd/system/
+        systemctl daemon-reload
+        systemctl enable --now fusionpanel-issue.socket fusionpanel-openvpn@{tcp,udp}.socket
+    elif [[ -f /etc/systemd/system/fusionpanel-issue.socket ]]; then
+        systemctl disable --now fusionpanel-issue.socket fusionpanel-openvpn@{tcp,udp}.socket
+        rm -f /etc/systemd/system/fusionpanel-issue{.socket,@.service} \
+            /etc/systemd/system/fusionpanel-openvpn@.{socket,service}
+        systemctl daemon-reload
+    fi
     systemctl enable fusionpanel
     systemctl restart fusionpanel
 }

@@ -3,7 +3,7 @@
 {% block content %}
 <h1>{% if record %}{% translate "Edit" %} · <bdi>{{ record }}</bdi>{% elif kind == "plans" %}{% translate "Add plan" %}{% else %}{% translate "Add customer" %}{% endif %}</h1>
 <section>
-{% if kind == "plans" %}<p>{% translate "Editing a plan does not change existing customer settings." %}</p>{% else %}<p>{% translate "These settings are saved in the panel. VPN access is not connected yet." %}</p>{% endif %}
+{% if kind == "plans" %}<p>{% translate "Editing a plan does not change existing customer settings." %}</p>{% else %}<p>{% translate "Only OpenVPN supports customer connections in this build." %}</p>{% endif %}
 <form method="post">{% csrf_token %}
 {{ form.non_field_errors }}
 {% for field in form %}

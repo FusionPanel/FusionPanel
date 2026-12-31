@@ -3,7 +3,7 @@
 # FusionPanel
 
 Development foundation for the [approved specification](FusionPanel-SPEC.md).
-Development preview. VPN services can be installed, but customer access is disabled.
+Development preview. OpenVPN customer access is ready for isolated testing.
 
 ## Install from GitHub
 
@@ -67,13 +67,31 @@ AmneziaWG includes MTU and obfuscation settings. The DNS list gives each
 profile's purpose and paired resolvers, plus a custom option. TrustTunnel
 offers an optional hostname, a shared TCP/UDP port and certificate choices.
 
-These are service installation and configuration tools. No customer VPN
-login is enabled in this build. AmneziaWG starts without peers, OpenVPN
-rejects password verification and TrustTunnel denies all clients. Customer
-enrollment, live accounting, VPN forwarding, NAT and client isolation
-require the protocol integration milestones. Do not use this build to sell
-accounts. VPN profiles currently use IPv4. The panel does not install VPN
-firewall exceptions ahead of access enforcement.
+### Test an OpenVPN connection
+
+1. On a fresh Ubuntu server install the panel, then choose **Install OpenVPN**.
+   Select UDP, TCP or both. The profile uses the panel address and the
+   selected VPN port. A publicly reachable IPv4 address or DNS name is required.
+2. Open **Plans** in the browser. Create a plan with OpenVPN selected.
+3. Under **Customers**, add a customer and apply the plan. Save the VPN
+   password on the customer page and add a device.
+4. Download the device's UDP or TCP file and import it into OpenVPN.
+   Enter the VPN username and password. Keep the file private. It contains
+   a private key. A new download invalidates the old file for that device.
+5. Check traffic on the customer page. Disable the customer to test
+   disconnection. Re-enable the account to permit a new connection.
+
+Older installations with a deny-only OpenVPN configuration need to update
+the panel and then update OpenVPN in its service menu. An existing service
+may be interrupted during this operation.
+
+This path targets an Ubuntu server with an unfiltered IPv4 uplink.
+The up/down hook manages its own nftables table, blocks access to the VPN
+host and private IPv4 networks, and enables forwarding on the tunnel and
+selected uplink. Existing host or provider firewalls can still block the
+listener or forwarding. IPv6 traffic is outside this IPv4 tunnel. Relays,
+automatic certificate renewal for VPN devices, AmneziaWG peers and
+TrustTunnel customer credentials are pending. Test before selling access.
 
 Target Ubuntu 26.04 x86_64 with systemd and sudo. AmneziaWG installs pinned
 Ubuntu packages from the Amnezia PPA and needs a working DKMS build and
@@ -143,8 +161,9 @@ Use **Plans** to save a reusable set of limits and protocols. Under
 **Customers**, choose **Add customer**, enter a VPN username and either
 apply a plan or select individual protocols. Open a customer to add
 devices, change account settings, extend validity or reset traffic.
-These changes affect panel records. Live VPN credentials, admission,
-connection limits and disconnection are still pending.
+OpenVPN checks the device certificate and hashed VPN password through a
+separate local monitor. Only a socket-activated signer reads the CA key
+during profile issuance. The panel does not store client private keys.
 
 Applying a plan copies its settings. Later edits to the plan leave existing
 customers unchanged. A blank quota or connection limit means unlimited.
@@ -161,14 +180,17 @@ generation UUID. Duplicate readings add nothing. Decreases within the
 same generation are rejected. A quota reset preserves the last observed
 counters. Deltas are assigned to the period in which they are observed.
 Unobserved traffic before a crash may be lost. Daily upload and download
-charts show seven UTC days across usage periods. Live collection is pending.
+charts show seven UTC days across usage periods. OpenVPN samples counters every two seconds and at disconnect. These are
+OpenVPN transport counters and may include protocol overhead.
 
 The internal admission service serializes session creation per customer.
 An adapter must supply a stable session UUID after authentication and
 close it on disconnect. Retrying the same active session consumes no
-additional slot. Ended sessions cannot be reopened. Stale sessions after
-a crash require reconciliation. Adapter integration is pending, so these
-checks do not yet enforce limits on running VPN servers.
+additional slot. Ended sessions cannot be reopened. The OpenVPN monitor reconciles stale
+sessions for its own transport on startup. It reserves a slot before
+approval, starts the first-use clock at session establishment and rechecks
+policy every two seconds. Disconnects and database delays can extend that
+interval. Quota overshoot is possible. Only OpenVPN is connected so far.
 
 ### Operator API
 

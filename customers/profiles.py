@@ -1,0 +1,100 @@
+import socket
+import uuid
+
+from django.contrib.auth.hashers import make_password
+from django.core.cache import cache
+from django.db import transaction
+from django.http import HttpResponse
+from django.shortcuts import get_object_or_404, redirect
+from django.utils.translation import gettext as _
+from django.views.decorators.debug import sensitive_post_parameters
+from django.views.decorators.http import require_POST
+
+from vpn.status import peer_uid, receive
+
+from .models import Customer
+from .services import log
+from .views import detail, operator
+
+
+def request_profile(identity, transport):
+    with socket.socket(socket.AF_UNIX) as conn:
+        conn.settimeout(3)
+        conn.connect("/run/fusionpanel-issue.sock")
+        if peer_uid(conn) != 0:
+            raise ValueError
+        conn.sendall(f"{identity.hex}:{transport}".encode())
+        conn.shutdown(socket.SHUT_WR)
+        profile = receive(conn, 32768)
+        if not profile.startswith(b"client\n") or not profile.endswith(b"</key>\n"):
+            raise ValueError
+        return profile
+
+
+@operator
+@require_POST
+@sensitive_post_parameters("password", "confirm")
+@transaction.atomic
+def password(request, pk):
+    customer = get_object_or_404(Customer.objects.select_for_update(), pk=pk)
+    secret = request.POST.get("password", "")
+    if (
+        not 12 <= len(secret) <= 128
+        or not secret.isascii()
+        or not secret.isprintable()
+        or secret != secret.strip()
+        or secret.isdigit()
+        or secret.lower() == customer.username
+    ):
+        return detail(
+            request, customer, error=_("Use 12 to 128 English characters. Include a letter or symbol.")
+        )
+    if secret != request.POST.get("confirm"):
+        return detail(request, customer, error=_("Passwords do not match."))
+    customer.vpn_password = make_password(secret)
+    customer.password_version = uuid.uuid4()
+    customer.save(update_fields=["vpn_password", "password_version"])
+    log(request.user, customer, "set_password")
+    return redirect("customer", pk=pk)
+
+
+@operator
+@require_POST
+@transaction.atomic
+def profile(request, pk, device_id):
+    user = get_object_or_404(Customer.objects.select_for_update(), pk=pk)
+    device = get_object_or_404(user.devices.select_for_update(), pk=device_id)
+    transport = request.POST.get("transport")
+    if transport == "revoke":
+        device.certificate = None
+        device.save(update_fields=["certificate"])
+        log(request.user, device, "revoke_certificate")
+        return redirect("customer", pk=pk)
+    if (
+        transport not in ("tcp", "udp")
+        or not user.openvpn
+        or user.state not in ("enabled", "waiting")
+        or not user.vpn_password
+        or not device.enabled
+    ):
+        return detail(request, user, error=_("Enable OpenVPN and set a VPN password first."))
+    if not cache.add(f"profile:{request.user.pk}:{device.pk}", True, timeout=3):
+        return detail(request, user, error=_("Wait a few seconds and try again."))
+    identity = uuid.uuid4()
+    try:
+        payload = request_profile(identity, transport)
+    except (OSError, ValueError):
+        return detail(
+            request,
+            user,
+            error=_("Could not create the file. Check that this OpenVPN option is installed."),
+        )
+    device.certificate = identity
+    device.save(update_fields=["certificate"])
+    log(request.user, device, "issue_" + transport)
+    response = HttpResponse(payload, content_type="application/x-openvpn-profile")
+    response["Content-Disposition"] = (
+        f'attachment; filename="fusionpanel-{device.pk.hex[:12]}-{transport}.ovpn"'
+    )
+    response["X-Content-Type-Options"] = "nosniff"
+    return response

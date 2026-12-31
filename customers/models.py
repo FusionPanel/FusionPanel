@@ -72,6 +72,8 @@ class Plan(Policy):
 
 
 class Customer(Policy):
+    vpn_password = models.CharField(max_length=128, default="", editable=False)
+    password_version = models.UUIDField(default=uuid.uuid4, editable=False)
     username = models.CharField(
         _("VPN username"),
         max_length=64,
@@ -143,6 +145,7 @@ class Customer(Policy):
 
 
 class Device(Record):
+    certificate = models.UUIDField(null=True, unique=True, editable=False)
     customer = models.ForeignKey(Customer, related_name="devices", on_delete=models.PROTECT)
     name = models.CharField(_("Device name"), max_length=80)
     enabled = models.BooleanField(default=True)
@@ -189,6 +192,7 @@ class Usage(Record):
 
 
 class Session(Record):
+    listener = models.CharField(max_length=12, blank=True, default="")
     """Adapter-issued session identity, independent of traffic counter resets."""
 
     device = models.ForeignKey(Device, on_delete=models.PROTECT)

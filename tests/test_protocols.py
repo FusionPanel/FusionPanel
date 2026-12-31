@@ -36,7 +36,9 @@ class ProtocolTests(unittest.TestCase):
         for item in config["listeners"]:
             text = vpn.openvpn_config(item, Path("/test"), config["servers"])
             self.assertIn("verify-client-cert require", text)
-            self.assertIn("/usr/bin/false", text)
+            self.assertIn("management-client-auth", text)
+            self.assertIn("ov_network.py", text)
+            self.assertNotIn("/usr/bin/false", text)
             self.assertIn("dhcp-option DNS 1.0.0.2", text)
 
     def test_udp_custom_dns(self):

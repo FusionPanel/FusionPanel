@@ -3,7 +3,7 @@
 {% block content %}
 <div class="row"><h1><bdi>{{ customer.username }}</bdi></h1>
 <a class="primary" href="{% url 'customers-edit' customer.pk %}">{% translate "Edit" %}</a></div>
-<p>{% translate "These settings are saved in the panel. VPN access is not connected yet." %}</p>
+
 {% if error %}<p role="alert">{{ error }}</p>{% endif %}
 <section>
 <div class="row"><span class="badge {{ customer.state }}">{{ customer.label }}</span>
@@ -30,10 +30,31 @@
 {% translate "Are you sure?" %}<button name="action" value="reset">{% translate "Yes" %}</button></form></details>
 </section>
 <section>
+{% if customer.openvpn %}
+<h2>{% translate "VPN password" %}</h2>
+<p>{% translate "Use this password with your VPN username on all devices." %}</p>
+{% if customer.vpn_password %}<small>✓ {% translate "VPN password saved" %}</small>{% endif %}
+<details{% if not customer.vpn_password %} open{% endif %}><summary>{% if customer.vpn_password %}{% translate "Change password" %}{% else %}{% translate "Set password" %}{% endif %}</summary>
+<form method="post" action="{% url 'vpn-password' customer.pk %}">{% csrf_token %}
+<label>{% translate "VPN password" %}<input name="password" type="password" dir="ltr" autocomplete="new-password" required minlength="12" maxlength="128"></label>
+<p class="hint">{% translate "Use 12 to 128 English characters. Include a letter or symbol." %}</p>
+<label>{% translate "Confirm password" %}<input name="confirm" type="password" dir="ltr" autocomplete="new-password" required></label>
+<button class="submit">{% translate "Save" %}</button>
+</form></details>
+</section><section>
+{% endif %}
 <h2>{% translate "Devices" %}</h2>
+{% if customer.openvpn and customer.vpn_password %}<p>{% translate "Import the file into OpenVPN. A new download replaces the previous file for that device." %}</p>{% endif %}
 {% for device in customer.devices.all %}
 <form class="record" method="post" action="{% url 'device-update' customer.pk device.pk %}">{% csrf_token %}
 <bdi>{{ device.name }}</bdi>{% include "customers/toggle.html" with item=device %}</form>
+{% if customer.openvpn and customer.vpn_password and device.enabled %}
+<form class="row" method="post" action="{% url 'profile' customer.pk device.pk %}">{% csrf_token %}
+<button name="transport" value="udp">{% translate "Download" %} · UDP</button>
+<button name="transport" value="tcp">{% translate "Download" %} · TCP</button>
+{% if device.certificate %}<button name="transport" value="revoke">{% translate "Revoke file" %}</button>{% endif %}
+</form>
+{% endif %}
 {% empty %}<p>{% translate "No devices yet." %}</p>{% endfor %}
 <form method="post" action="{% url 'customer-update' customer.pk %}">{% csrf_token %}
 {{ form.as_p }}

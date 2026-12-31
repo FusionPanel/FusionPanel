@@ -40,7 +40,7 @@ uninstall() {
     printf '\n  Removing FusionPanel…\n'
     mv "$site" "$site.removing"
     if ! nginx -t -q || ! systemctl reload nginx || ! systemctl stop fusionpanel ||
-       ! runuser -u fusionpanel -- dropdb --maintenance-db=postgres fusionpanel; then
+       ! runuser -u fusionpanel -- dropdb --force --maintenance-db=postgres fusionpanel; then
         mv "$site.removing" "$site"
         systemctl reload nginx
         systemctl start fusionpanel
@@ -67,6 +67,14 @@ finish_uninstall() {
     if [[ -f /etc/systemd/system/fusionpanel-agent.socket ]]; then
         systemctl disable --now --quiet fusionpanel-agent.socket
         rm -f /etc/systemd/system/fusionpanel-agent{.socket,@.service}
+    fi
+    if [[ -f /etc/systemd/system/fusionpanel-issue.socket ]]; then
+        systemctl disable --now --quiet fusionpanel-issue.socket fusionpanel-openvpn@{tcp,udp}.socket
+        systemctl stop fusionpanel-openvpn@{tcp,udp}.service
+        rm -f /etc/systemd/system/fusionpanel-issue{.socket,@.service} \
+            /etc/systemd/system/fusionpanel-openvpn@.{socket,service}
+        rm -f /run/fusionpanel-ov-network/lock
+        rmdir /run/fusionpanel-ov-network 2>/dev/null || true
     fi
     rm -f -- "$site.removing" "$site.prev" /etc/nginx/fusionpanel-proxy.conf \
         /etc/systemd/system/fusionpanel.service \

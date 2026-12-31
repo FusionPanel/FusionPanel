@@ -319,9 +319,14 @@ def openvpn_config(item, folder, servers):
         "tls-version-min 1.2",
         "verify-client-cert require",
         "remote-cert-tls client",
+        "disable-dco",
         "script-security 2",
-        # Do not admit any login until the local certificate/account verifier exists.
-        "auth-user-pass-verify /usr/bin/false via-file",
+        "up \"/usr/bin/python3 -I /opt/fusionpanel/current/deploy/ov_network.py\"",
+        "down \"/usr/bin/python3 -I /opt/fusionpanel/current/deploy/ov_network.py\"",
+        "push \"redirect-gateway def1\"",
+        f"management /run/fusionpanel-openvpn-{kind}.sock unix",
+        "management-client",
+        "management-client-auth",
         "keepalive 10 120",
         "persist-tun",
     ]
@@ -632,7 +637,10 @@ def install(config):
             )
         archive(config, folder)
         raise
-    print(paint(f"  ✓  {name} is running. Customer connections are disabled.", 92))
+    if name == "OpenVPN":
+        print(paint("  ✓  OpenVPN is running. Add a customer in the panel.", 92))
+    else:
+        print(paint(f"  ✓  {name} is running. Customer connections are disabled.", 92))
 
 
 def archive(config, folder):

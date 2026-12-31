@@ -48,7 +48,10 @@ check_firewall() {
         firewall=ufw
     else
         local rules
-        rules=$(nft list ruleset) || return 1
+        rules=$(nft list tables) || return 1
+        if [[ -f /run/fusionpanel-ov-network/state ]]; then
+            rules=$(sed '/^table inet fp_openvpn$/d' <<< "$rules")
+        fi
         if [[ -n $rules ]]; then
             problem "Existing firewall policy needs review. No rules were changed."
             return 1

@@ -46,7 +46,7 @@ def change(actor, record, action, days=None):
 
 
 @transaction.atomic
-def start_session(device_id, protocol, session_id):
+def start_session(device_id, protocol, session_id, listener="", reserve=False):
     """Called only after successful authentication, never from a browser."""
     if protocol not in PROTOCOLS or not isinstance(session_id, uuid.UUID):
         return False
@@ -73,8 +73,8 @@ def start_session(device_id, protocol, session_id):
         >= customer.connections
     ):
         return False
-    Session.objects.create(pk=session_id, device=device, protocol=protocol)
-    if not customer.first_use:
+    Session.objects.create(listener=listener, pk=session_id, device=device, protocol=protocol)
+    if not reserve and not customer.first_use:
         customer.first_use = now
         customer.save(update_fields=["first_use"])
     return True

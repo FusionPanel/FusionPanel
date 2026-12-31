@@ -1,0 +1,10 @@
+[Socket]
+ListenStream=/run/fusionpanel-issue.sock
+SocketMode=0660
+SocketGroup=fusionpanel
+Accept=yes
+MaxConnections=2
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

@@ -1,0 +1,13 @@
+[Service]
+User=fusionpanel
+WorkingDirectory=/opt/fusionpanel/current
+EnvironmentFile=/etc/fusionpanel/panel.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PGCONNECT_TIMEOUT=3
+Environment=PGOPTIONS=-cstatement_timeout=4000
+ExecStart=/opt/fusionpanel/current/.venv/bin/python manage.py openvpn_agent %i
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+RestrictAddressFamilies=AF_UNIX

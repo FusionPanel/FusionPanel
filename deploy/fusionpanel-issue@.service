@@ -1,0 +1,19 @@
+[Service]
+DynamicUser=yes
+User=fp-issuer
+WorkingDirectory=/opt/fusionpanel/current
+EnvironmentFile=/etc/fusionpanel/web.env
+LoadCredential=ca.pem:/etc/fusionpanel/services/OpenVPN/ca.pem
+LoadCredential=ca.key:/etc/fusionpanel/services/OpenVPN/ca.key
+LoadCredential=settings.json:/etc/fusionpanel/services/OpenVPN/settings.json
+ExecStart=/usr/bin/python3 -B -m vpn.issuer
+StandardInput=socket
+StandardOutput=null
+RuntimeMaxSec=10
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+PrivateTmp=yes
+PrivateNetwork=yes
+ProtectHome=yes
+ProtectSystem=strict
+RestrictAddressFamilies=AF_UNIX
