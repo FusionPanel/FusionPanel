@@ -10,9 +10,10 @@ from django.utils.translation import gettext as _
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_POST
 
+from vpn.addresses import advertise_openvpn
 from vpn.status import peer_uid, receive
 
-from .models import Customer
+from .models import AccessPoint, Customer, DeviceProfile
 from .services import log
 from .views import detail, operator
 
@@ -66,17 +67,18 @@ def profile(request, pk, device_id):
     device = get_object_or_404(user.devices.select_for_update(), pk=device_id)
     transport = request.POST.get("transport")
     if transport == "revoke":
+        device.profiles.all().delete()
         device.certificate = None
         device.save(update_fields=["certificate"])
         log(request.user, device, "revoke_certificate")
         return redirect("customer", pk=pk)
-    result = download(user, device, transport, request.user)
+    result = download(user, device, transport, request.user, request.POST.get("point"))
     if isinstance(result, str):
         return detail(request, user, error=result)
     return result
 
 
-def download(user, device, transport, actor):
+def download(user, device, transport, actor, point_id=None):
     if (
         transport not in ("tcp", "udp")
         or not user.openvpn
@@ -85,19 +87,32 @@ def download(user, device, transport, actor):
         or not device.enabled
     ):
         return _("Enable OpenVPN and set a VPN password first.")
-    if not cache.add(f"profile:{device.pk}", True, timeout=3):
+    try:
+        lookup = {"pk": uuid.UUID(point_id)} if point_id is not None else {"preferred": True}
+        point = AccessPoint.objects.select_for_update().get(
+            endpoint="openvpn_" + transport, enabled=True, **lookup
+        )
+    except (ValueError, AccessPoint.DoesNotExist):
+        return _("This connection is unavailable. Please choose another.")
+    if not cache.add(f"profile:{device.pk}:{point.pk}", True, timeout=3):
         return _("Wait a few seconds and try again.")
     identity = uuid.uuid4()
     try:
         payload = request_profile(identity, transport)
+        if not point.automatic:
+            payload = advertise_openvpn(payload, point.host, point.port)
     except (OSError, ValueError):
         return _("Could not create the file. Check that this OpenVPN option is installed.")
+    DeviceProfile.objects.update_or_create(
+        device=device, point=point, defaults={"certificate": identity}
+    )
     device.certificate = identity
     device.save(update_fields=["certificate"])
     log(actor, device, "issue_" + transport)
     response = HttpResponse(payload, content_type="application/x-openvpn-profile")
+    suffix = "" if point.automatic else "-" + point.pk.hex[:8]
     response["Content-Disposition"] = (
-        f'attachment; filename="fusionpanel-{device.pk.hex[:12]}-{transport}.ovpn"'
+        f'attachment; filename="fusionpanel-{device.pk.hex[:12]}-{transport}{suffix}.ovpn"'
     )
     response["X-Content-Type-Options"] = "nosniff"
     return response

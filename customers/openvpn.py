@@ -32,7 +32,10 @@ def allowed(device, login):
         device.enabled
         and user.openvpn
         and user.state in ("enabled", "waiting")
-        and device.certificate == login.certificate
+        and (
+            device.certificate == login.certificate
+            or any(p.certificate == login.certificate for p in device.profiles.all())
+        )
         and user.password_version == login.version
         and user.username == login.username
     )
@@ -42,13 +45,17 @@ def authenticate(env):
     cn = env.get("common_name", "")
     if not re.fullmatch("[0-9a-f]{32}", cn):
         return None
-    device = Device.objects.select_related("customer").filter(certificate=uuid.UUID(hex=cn)).first()
+    identity = uuid.UUID(hex=cn)
+    devices = Device.objects.select_related("customer")
+    device = devices.filter(certificate=identity).first()
+    if not device:
+        device = devices.filter(profiles__certificate=identity).first()
     if not device:
         return None
     user = device.customer
     login = Login(
         device.pk,
-        device.certificate,
+        identity,
         user.password_version,
         uuid.uuid4(),
         env.get("username"),
@@ -101,8 +108,10 @@ class Monitor:
     def inspect(self):
         if not self.clients:
             return
-        devices = Device.objects.select_related("customer").in_bulk(
-            [v.device for v in self.clients.values()]
+        devices = (
+            Device.objects.select_related("customer")
+            .prefetch_related("profiles")
+            .in_bulk([v.device for v in self.clients.values()])
         )
         for cid, login in list(self.clients.items()):
             device = devices.get(login.device)

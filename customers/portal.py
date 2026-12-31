@@ -22,7 +22,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from vpn.status import State, snapshot
 
 from .access import address, initial_password, set_master
-from .models import GIB, Customer, Portal
+from .models import GIB, Customer, Portal, download_options
 from .profiles import download
 from .reports import weekly
 from .services import log
@@ -65,9 +65,9 @@ def screen(request, portal, authenticated, error=None, status=200):
             quota=quota,
             remaining=max(0, quota - used) if quota else None,
             active=active,
-            transports=[
-                kind for kind in ("udp", "tcp") if states.get("openvpn_" + kind) == State.RUNNING
-            ],
+            transports=download_options(
+                [kind for kind in ("udp", "tcp") if states.get("openvpn_" + kind) == State.RUNNING]
+            ),
         )
     response = render(request, "customers/portal.html", context, status=status)
     response["Referrer-Policy"] = "strict-origin"
@@ -151,7 +151,7 @@ def device(request, link, device_id):
     if not authorized(SessionStore(request.COOKIES.get(COOKIE)), portal):
         return redirect("client", link=link)
     item = get_object_or_404(user.devices.select_for_update(), pk=device_id)
-    result = download(user, item, request.POST.get("transport"), None)
+    result = download(user, item, request.POST.get("transport"), None, request.POST.get("point"))
     if isinstance(result, str):
         return screen(request, portal, True, result, 400)
     return result

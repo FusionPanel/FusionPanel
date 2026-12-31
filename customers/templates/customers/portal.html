@@ -55,10 +55,9 @@
 {% if not device.enabled %}<span class="badge">{% translate "Disabled" %}</span>
 {% elif transports %}
 <details><summary>{% translate "Download" %} · .ovpn</summary>
-<p>{% translate "A new file replaces your old file and disconnects this device." %}</p>
-<form method="post" class="row" action="{% url 'client-device' portal.link device.pk %}">{% csrf_token %}
-{% for kind in transports %}<button name="transport" value="{{ kind }}">{% translate "Download" %} · {{ kind|upper }}</button>{% endfor %}
-</form>
+<p>{% translate "A new download replaces the file for this connection on this device." %}</p>
+{% url 'client-device' portal.link device.pk as download_url %}
+{% include "customers/downloads.html" %}
 </details>
 <details><summary>{% translate "Open on phone" %}</summary>
 <p>{% translate "Scan to open this page on your phone. Your master password is required." %}</p>

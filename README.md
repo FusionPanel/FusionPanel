@@ -67,17 +67,34 @@ AmneziaWG includes MTU and obfuscation settings. The DNS list gives each
 profile's purpose and paired resolvers, plus a custom option. TrustTunnel
 offers an optional hostname, a shared TCP/UDP port and certificate choices.
 
+### Use an Iran tunnel address
+
+Set up forwarding on the tunnel server separately. In **Connections → Add connection**,
+choose the service and give the connection a name. Enter the Iran hostname or IP
+and the port customers use. For example, if the tunnel forwards TCP port 443 to
+OpenVPN TCP port 1194 on Kharej, enter `iran.example.com` and `443`.
+
+* **Iran only** hides all direct downloads for the service. For OpenVPN this
+  includes both TCP and UDP. Add a separate connection for each transport you offer.
+* **Keep other options** leaves existing choices enabled. Choose a default for
+  each transport. You can enable a previously disabled direct connection manually.
+
+Both the panel and customer page use these settings for new OpenVPN files.
+Existing files keep their original address. **Revoke all files** invalidates all
+files for that device. Hiding a download does not close the server port.
+AmneziaWG and TrustTunnel addresses can be saved ahead of customer export support.
+
 ### Test an OpenVPN connection
 
 1. On a fresh Ubuntu server install the panel, then choose **Install OpenVPN**.
-   Select UDP, TCP or both. The profile uses the panel address and the
+   Select UDP, TCP or both. By default the profile uses the panel address and the
    selected VPN port. A publicly reachable IPv4 address or DNS name is required.
 2. Open **Plans** in the browser. Create a plan with OpenVPN selected.
 3. Under **Customers**, add a customer and apply the plan. Save the VPN
    password on the customer page and add a device.
 4. Download the device's UDP or TCP file and import it into OpenVPN.
    Enter the VPN username and password. Keep the file private. It contains
-   a private key. A new download invalidates the old file for that device.
+   a private key. Downloading again replaces that connection’s file on that device.
 5. Check traffic on the customer page. Disable the customer to test
    disconnection. Re-enable the account to permit a new connection.
 
@@ -89,7 +106,7 @@ This path targets an Ubuntu server with an unfiltered IPv4 uplink.
 The up/down hook manages its own nftables table, blocks access to the VPN
 host and private IPv4 networks, and enables forwarding on the tunnel and
 selected uplink. Existing host or provider firewalls can still block the
-listener or forwarding. IPv6 traffic is outside this IPv4 tunnel. Relays,
+listener or forwarding. IPv6 traffic is outside this IPv4 tunnel. Automatic relay setup,
 automatic certificate renewal for VPN devices, AmneziaWG peers and
 TrustTunnel customer credentials are pending. Test before selling access.
 
@@ -212,7 +229,7 @@ block password checks for that portal. Customers can change their master
 password using the current one. The portal requires HTTPS.
 
 OpenVPN downloads require an eligible account, an enabled device and a
-configured VPN password. New downloads replace that device’s certificate.
+configured VPN password. Each device can have a separate file for each connection.
 The portal lists running transports, links to official apps and explains how
 to import the file. Scan a device QR code with a phone camera to open the
 protected page. The code contains a link and device anchor only. It does

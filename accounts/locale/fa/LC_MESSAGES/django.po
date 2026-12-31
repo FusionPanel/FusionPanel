@@ -407,3 +407,108 @@ msgstr "رمز اصلی اشتباه است."
 
 msgid "Use 12 to 128 characters and choose a different password."
 msgstr "یک رمز متفاوت با ۱۲ تا ۱۲۸ نویسه انتخاب کنید."
+
+msgid "Connections"
+msgstr "اتصال‌ها"
+
+msgid "Connection"
+msgstr "اتصال"
+
+msgid "Service"
+msgstr "سرویس"
+
+msgid "Connection name"
+msgstr "نام اتصال"
+
+msgid "Example: Tehran 1"
+msgstr "مثال: تهران ۱"
+
+msgid "Connection type"
+msgstr "نوع اتصال"
+
+msgid "Tunneled Connection · Iran only"
+msgstr "اتصال تونلی · فقط ایران"
+
+msgid "Tunneled Connection · Keep other options"
+msgstr "اتصال تونلی · حفظ گزینه‌های دیگر"
+
+msgid "Direct Connection · Kharej"
+msgstr "اتصال مستقیم · خارج"
+
+msgid "Iran only hides all direct downloads for this service, including other ports."
+msgstr "با انتخاب «فقط ایران»، دانلود فایل‌های مستقیم این سرویس برای همه پورت‌ها پنهان می‌شود."
+
+msgid "Public address"
+msgstr "آدرس عمومی"
+
+msgid "Enter the Iran address for a tunnel. Example: iran.example.com or 192.0.2.10"
+msgstr "برای تونل، آدرس سرور ایران را وارد کنید. مثال: iran.example.com یا 192.0.2.10"
+
+msgid "Public port"
+msgstr "پورت عمومی"
+
+msgid "Enter the port customers connect to. It can differ from the VPN server port."
+msgstr "پورتی را وارد کنید که مشتریان به آن وصل می‌شوند. این پورت می‌تواند با پورت سرور VPN متفاوت باشد."
+
+msgid "Make this the default"
+msgstr "اتصال پیش‌فرض باشد"
+
+msgid "Enter a hostname or IP address without a port or https://."
+msgstr "نام میزبان یا آدرس IP را بدون پورت و https:// وارد کنید."
+
+msgid "This address and port are already in use for this service."
+msgstr "این آدرس و پورت قبلاً برای این سرویس ثبت شده‌اند."
+
+msgid "Direct Connection"
+msgstr "اتصال مستقیم"
+
+msgid "Tunneled Connection"
+msgstr "اتصال تونلی"
+
+msgid "Iran"
+msgstr "ایران"
+
+msgid "Kharej"
+msgstr "خارج"
+
+msgid "Default"
+msgstr "پیش‌فرض"
+
+msgid "Address"
+msgstr "آدرس"
+
+msgid "Port"
+msgstr "پورت"
+
+msgid "Add connection"
+msgstr "افزودن اتصال"
+
+msgid "Choose the address customers use. Set up your tunnel separately."
+msgstr "آدرس اتصال مشتریان را انتخاب کنید. تونل را جداگانه راه‌اندازی کنید."
+
+msgid "You can save addresses now. Downloads for this service are not available yet."
+msgstr "می‌توانید آدرس‌ها را ذخیره کنید. دانلود فایل این سرویس هنوز در دسترس نیست."
+
+msgid "Panel address and VPN port"
+msgstr "آدرس پنل و پورت VPN"
+
+msgid "Make default"
+msgstr "انتخاب به عنوان پیش‌فرض"
+
+msgid "Edit connection"
+msgstr "ویرایش اتصال"
+
+msgid "Saving enables this connection. Existing files keep their old address."
+msgstr "با ذخیره، این اتصال فعال می‌شود. آدرس فایل‌های قبلی تغییر نمی‌کند."
+
+msgid "No connections enabled."
+msgstr "هیچ اتصالی فعال نیست."
+
+msgid "A new download replaces the file for this connection on this device."
+msgstr "با دانلود مجدد، فایل قبلی همین اتصال روی این دستگاه جایگزین می‌شود."
+
+msgid "Revoke all files"
+msgstr "باطل کردن همه فایل‌ها"
+
+msgid "This connection is unavailable. Please choose another."
+msgstr "این اتصال در دسترس نیست. اتصال دیگری را انتخاب کنید."

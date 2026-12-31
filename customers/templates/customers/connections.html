@@ -1,0 +1,39 @@
+{% extends "base.html" %}{% load i18n %}
+{% block title %}{% translate "Connections" %} · FusionPanel{% endblock %}
+{% block content %}
+<div class="row"><h1>{% translate "Connections" %}</h1>
+{% if not point %}<a class="primary" href="#address">+ {% translate "Add connection" %}</a>{% endif %}</div>
+<p class="hint">{% translate "Choose the address customers use. Set up your tunnel separately." %}</p>
+{% if not point and not form.errors %}
+{% regroup points by endpoint as services %}
+{% for service in services %}
+<section>
+<h2 dir="ltr">{{ service.list.0.get_endpoint_display }}</h2>
+{% if service.grouper == 'amneziawg' or service.grouper == 'trusttunnel' %}<p>{% translate "You can save addresses now. Downloads for this service are not available yet." %}</p>{% endif %}
+{% for route in service.list %}
+<div class="record">
+<div><bdi>{{ route.title }}</bdi>
+{% if route.preferred %}<span class="badge enabled">{% translate "Default" %}</span>{% elif not route.enabled %}<span class="badge">{% translate "Disabled" %}</span>{% endif %}
+<small>{% if route.tunnel %}{% translate "Tunneled Connection" %} · {% translate "Iran" %}{% else %}{% translate "Direct Connection" %} · {% translate "Kharej" %}{% endif %}</small>
+{% if route.automatic %}<small>{% translate "Panel address and VPN port" %}</small>{% else %}<bdi dir="ltr">{{ route.host }} · {{ route.port }}</bdi>{% endif %}</div>
+<form method="post" class="row" action="{% url 'toggle-connection' route.pk %}">{% csrf_token %}
+{% if not route.automatic %}<a href="{% url 'edit-connection' route.pk %}">{% translate "Edit" %}</a>{% endif %}
+{% if route.enabled and not route.preferred %}<button name="action" value="default">{% translate "Make default" %}</button>{% endif %}
+{% include "customers/toggle.html" with item=route %}
+</form>
+</div>
+{% endfor %}
+</section>
+{% endfor %}
+{% endif %}
+<section id="address">
+<h2>{% if point %}{% translate "Edit connection" %}{% else %}{% translate "Add connection" %}{% endif %}</h2>
+<form method="post">{% csrf_token %}
+{{ form.non_field_errors }}
+{% for field in form %}{% if field.name == "preferred" %}<label>{{ field }} {{ field.label }}</label>{% else %}{{ field.label_tag }}{{ field }}{% endif %}
+{% if field.help_text %}<p class="hint">{{ field.help_text }}</p>{% endif %}{{ field.errors }}
+{% endfor %}
+<p class="hint">{% translate "Saving enables this connection. Existing files keep their old address." %}</p>
+<div class="row actions"><button class="primary">{% translate "Save" %}</button><a href="{% url 'connections' %}">{% translate "Cancel" %}</a></div>
+</form></section>
+{% endblock %}

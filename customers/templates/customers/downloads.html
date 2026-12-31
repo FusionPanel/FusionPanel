@@ -1,0 +1,9 @@
+{% load i18n %}
+{% for kind, routes in transports.items %}
+<form method="post" class="row" action="{{ download_url }}">{% csrf_token %}
+<select name="point" aria-label="{% translate 'Connection' %} · {{ kind|upper }}">
+{% for route in routes %}<option value="{{ route.pk }}"{% if route.preferred %} selected{% endif %}>{{ route.title }}{% if route.tunnel %} · {% translate "Iran" %}{% endif %}</option>{% endfor %}
+</select>
+<button name="transport" value="{{ kind }}">{% translate "Download" %} · {{ kind|upper }}</button>
+</form>
+{% empty %}<p>{% translate "No connections enabled." %}</p>{% endfor %}

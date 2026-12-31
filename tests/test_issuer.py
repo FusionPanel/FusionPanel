@@ -8,6 +8,7 @@ import uuid
 from pathlib import Path
 
 from deploy.ov_network import rules
+from vpn.addresses import advertise_openvpn
 from vpn.issuer import issue, serve
 
 
@@ -51,6 +52,12 @@ class ProfileTests(unittest.TestCase):
                     self.assertFalse(result)
                     continue
                 self.assertIn("remote panel.example.com 1234", result)
+                tunneled = advertise_openvpn(result.encode(), "iran.example.com", 443).decode()
+                self.assertEqual(
+                    tunneled,
+                    result.replace("remote panel.example.com 1234", "remote iran.example.com 443"),
+                )
+                result = tunneled
                 self.assertIn("auth-user-pass\n", result)
                 self.assertNotIn((folder / "ca.key").read_text(), result)
                 (folder / "cert.pem").write_text(result.split("<cert>\n")[1].split("</cert>")[0])

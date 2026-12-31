@@ -12,7 +12,7 @@ from accounts.views import is_operator
 
 from .access import address, initial_password
 from .forms import CustomerForm, DeviceForm, PlanForm
-from .models import Customer, Device, Plan
+from .models import Customer, Device, Plan, download_options
 from .reports import weekly
 from .services import change, save_form
 
@@ -63,6 +63,7 @@ def detail(request, customer, form=None, error=None, secret=None):
         request,
         "customers/detail.html",
         {
+            "transports": download_options(["udp", "tcp"]),
             "customer": customer,
             "portal_url": address(request, customer.portal),
             "initial_password": secret,

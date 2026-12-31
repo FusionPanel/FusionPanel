@@ -45,16 +45,15 @@
 </section><section>
 {% endif %}
 <h2>{% translate "Devices" %}</h2>
-{% if customer.openvpn and customer.vpn_password %}<p>{% translate "Import the file into OpenVPN. A new download replaces the previous file for that device." %}</p>{% endif %}
+{% if customer.openvpn and customer.vpn_password %}<p>{% translate "A new download replaces the file for this connection on this device." %}</p>{% endif %}
 {% for device in customer.devices.all %}
 <form class="record" method="post" action="{% url 'device-update' customer.pk device.pk %}">{% csrf_token %}
 <bdi>{{ device.name }}</bdi>{% include "customers/toggle.html" with item=device %}</form>
 {% if customer.openvpn and customer.vpn_password and device.enabled %}
-<form class="row" method="post" action="{% url 'profile' customer.pk device.pk %}">{% csrf_token %}
-<button name="transport" value="udp">{% translate "Download" %} · UDP</button>
-<button name="transport" value="tcp">{% translate "Download" %} · TCP</button>
-{% if device.certificate %}<button name="transport" value="revoke">{% translate "Revoke file" %}</button>{% endif %}
-</form>
+{% url 'profile' customer.pk device.pk as download_url %}
+{% include "customers/downloads.html" %}
+{% if device.certificate %}<form method="post" action="{{ download_url }}">{% csrf_token %}
+<button name="transport" value="revoke">{% translate "Revoke all files" %}</button></form>{% endif %}
 {% endif %}
 {% empty %}<p>{% translate "No devices yet." %}</p>{% endfor %}
 <form method="post" action="{% url 'customer-update' customer.pk %}">{% csrf_token %}

@@ -220,3 +220,72 @@ class Portal(models.Model):
 def provision_portal(sender, instance, created, raw, **kwargs):
     if created and not raw:
         Portal.objects.create(customer=instance)
+
+
+class AccessPoint(Record):
+    """One advertised route for a local protocol listener."""
+
+    class Endpoint(models.TextChoices):
+        UDP = "openvpn_udp", "OpenVPN · UDP"
+        TCP = "openvpn_tcp", "OpenVPN · TCP"
+        AWG = "amneziawg", "AmneziaWG · UDP"
+        TRUST = "trusttunnel", "TrustTunnel · TCP + UDP"
+
+    endpoint = models.CharField(_("Service"), max_length=20, choices=Endpoint.choices)
+    name = models.CharField(_("Connection name"), max_length=64)
+    tunnel = models.BooleanField(default=True)
+    host = models.CharField(_("Address"), max_length=253, blank=True)
+    port = models.PositiveIntegerField(
+        _("Port"), null=True, blank=True, validators=[MinValueValidator(1), MaxValueValidator(65535)]
+    )
+    enabled = models.BooleanField(_("Enabled"), default=True)
+    preferred = models.BooleanField(_("Default"), default=False)
+    automatic = models.BooleanField(default=False, editable=False)
+
+    class Meta:
+        ordering = ("endpoint", "-preferred", "name")
+        constraints = (
+            models.UniqueConstraint(
+                fields=["endpoint"], condition=Q(preferred=True), name="one_default_route"
+            ),
+            models.UniqueConstraint(
+                fields=["endpoint"], condition=Q(automatic=True), name="one_builtin_route"
+            ),
+            models.UniqueConstraint(fields=["endpoint", "host", "port"], name="distinct_route_address"),
+            models.UniqueConstraint(fields=["endpoint", "name"], name="distinct_route_name"),
+            models.CheckConstraint(
+                condition=Q(preferred=False) | Q(enabled=True), name="enabled_default_route"
+            ),
+            models.CheckConstraint(
+                condition=Q(automatic=True, tunnel=False, host="", port=None)
+                | (Q(automatic=False, port__isnull=False, port__range=(1, 65535)) & ~Q(host="")),
+                name="valid_route_address",
+            ),
+        )
+
+    @property
+    def title(self):
+        if self.automatic:
+            return _("Direct Connection")
+        return self.name
+
+
+class DeviceProfile(Record):
+    device = models.ForeignKey(Device, on_delete=models.CASCADE, related_name="profiles")
+    point = models.ForeignKey(AccessPoint, on_delete=models.PROTECT)
+    certificate = models.UUIDField(unique=True, editable=False)
+
+    class Meta:
+        constraints = (
+            models.UniqueConstraint(fields=["device", "point"], name="one_profile_per_point"),
+        )
+
+
+def download_options(transports):
+    points = list(AccessPoint.objects.filter(enabled=True, endpoint__startswith="openvpn_"))
+    options = {}
+    for kind in transports:
+        routes = [p for p in points if p.endpoint == "openvpn_" + kind]
+        if routes:
+            options[kind] = routes
+    return options

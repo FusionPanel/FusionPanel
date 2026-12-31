@@ -1,8 +1,11 @@
 from django.urls import path
 
-from . import api, portal, profiles, views
+from . import api, portal, profiles, routes, views
 
 urlpatterns = [
+    path("connections/", routes.connections, name="connections"),
+    path("connections/<uuid:pk>/edit/", routes.connections, name="edit-connection"),
+    path("connections/<uuid:pk>/change/", routes.toggle, name="toggle-connection"),
     path("client/<uuid:link>/", portal.client, name="client"),
     path("client/<uuid:link>/devices/<uuid:device_id>/", portal.device, name="client-device"),
     path("client/<uuid:link>/code.png", portal.code, name="client-code"),
