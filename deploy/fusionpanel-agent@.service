@@ -2,8 +2,9 @@
 Description=FusionPanel local status request
 
 [Service]
-DynamicUser=yes
-User=fp-status
+# Ubuntu system D-Bus rejects transient users for systemctl show.
+User=fusionpanel
+InaccessiblePaths=-/run/postgresql -/run/fusionpanel-issue.sock
 WorkingDirectory=/opt/fusionpanel/current
 ExecStart=/usr/bin/python3 -B -m vpn.agent
 StandardInput=socket
