@@ -51,7 +51,7 @@ class ConfigTests(TestCase):
                     "trusttunnel": {
                         "port": 4443,
                         "domain": "vpn.example.com",
-                        "template": 'hostname = "vpn.example.com"\nupstream_protocol = "http2"\naddresses = ["127.0.0.1:4443"]\nusername = "sample"\npassword = "sample"\nskip_verification = false\n',
+                        "template": 'hostname = "vpn.example.com"\nupstream_protocol = "http2"\ndns_upstreams = []\naddresses = ["127.0.0.1:4443"]\nusername = "sample"\npassword = "sample"\nskip_verification = false\n',
                     },
                 }
             )
@@ -117,12 +117,17 @@ class ConfigTests(TestCase):
         self.assertEqual(result["hostname"], "vpn.example.com")
         self.assertFalse(result["skip_verification"])
         self.assertEqual(result["upstream_protocol"], "http2")
-        params = {"protocol": "trusttunnel", "point": route.pk, "transport": "http3"}
-        response = self.client.post(self.url, params, secure=True)
-        udp = tomllib.loads(response.content.decode())
-        self.assertEqual(udp, result | {"upstream_protocol": "http3"})
-        params["transport"] = "unknown"
-        self.assertEqual(self.client.post(self.url, params, secure=True).status_code, 400)
+        self.assertEqual(result["dns_upstreams"], ["tls://1.1.1.1"])
+        with patch.dict(os.environ, FUSION_SERVER_IPV4="8.8.8.8"):
+            direct = tomllib.loads(self.fetch(self.tt).content.decode())
+            self.assertEqual(direct["addresses"], ["8.8.8.8:4443"])
+            self.assertEqual(direct["hostname"], "vpn.example.com")
+            self.assertEqual(tomllib.loads(self.fetch(route).content.decode()), result)
+        with patch.dict(os.environ, FUSION_SERVER_IPV4="10.0.0.1"):
+            self.assertEqual(
+                tomllib.loads(self.fetch(self.tt).content.decode())["addresses"],
+                ["vpn.example.com:4443"],
+            )
         self.assertEqual(result["password"], self.pw)
         self.assertEqual(snapshot({"trusttunnel": {}})["clients"], {"alex": self.pw})
         self.assertEqual(self.fetch(self.awg).status_code, 200)

@@ -125,6 +125,7 @@ progress "Starting FusionPanel" "The panel did not start. Check the setup log be
 activate() {
     printf 'FUSION_DOMAIN=%s\nFUSION_REVISION=%s\nFUSION_CHANNEL=%s\n' \
         "$domain" "${1##*/}" "$channel" > /etc/fusionpanel/web.env
+    printf 'FUSION_SERVER_IPV4=%s\n' "$(server_ipv4 || true)" >> /etc/fusionpanel/web.env
     ln -sfn "$1" "$base/current.new"
     mv -Tf "$base/current.new" "$base/current"
     install -m 0644 "$1/deploy/fusionpanel.service" "$unit"

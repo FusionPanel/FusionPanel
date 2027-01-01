@@ -537,8 +537,5 @@ msgstr "اگر برنامه باز نشد، این لینک را کپی کنید
 msgid "Set the VPN password to enable TrustTunnel downloads."
 msgstr "برای فعال کردن دانلود فایل TrustTunnel، رمز عبور VPN را تنظیم کنید."
 
-msgid "Connection method"
-msgstr "روش اتصال"
-
-msgid "If websites do not load, try the other connection method and import again."
-msgstr "اگر سایت‌ها باز نمی‌شوند، روش اتصال دیگر را انتخاب کنید و تنظیمات را دوباره وارد کنید."
+msgid "Choose Open in TrustTunnel to add this connection. Keep your link and file private."
+msgstr "برای افزودن این اتصال، «باز کردن در TrustTunnel» را انتخاب کنید. لینک و فایل خود را در اختیار دیگران نگذارید."

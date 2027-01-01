@@ -81,6 +81,14 @@ def peer_for(device, net):
     )
 
 
+def direct_host():
+    # Avoid a DNS lookup before the VPN is up. Behind NAT retain the configured address.
+    address = os.environ.get("FUSION_SERVER_IPV4")
+    if address and ipaddress.IPv4Address(address).is_global:
+        return address
+    return os.environ.get("FUSION_DOMAIN", "")
+
+
 def amnezia(device, config, address):
     net = ipaddress.IPv4Network(config["subnet"])
     peer = peer_for(device, net)
@@ -100,14 +108,12 @@ PersistentKeepalive = 25
 """
 
 
-def trust(user, config, address, transport="http2"):
+def trust(user, config, address):
     # Use the installed endpoint's native export. Preserve TLS identity and trust anchor.
-    if transport not in ("http2", "http3"):
-        raise ValueError
     text = config["template"]
     fields = {
         "addresses": [address],
-        "upstream_protocol": transport,
+        "dns_upstreams": ["tls://1.1.1.1"],
         "username": user.username,
         "password": reveal(user.pk, user.tunnel_password),
     }
@@ -181,7 +187,7 @@ def download(request, user, device, protocol, point_id, states):
             return unavailable
         config = json.loads(PUBLIC.read_text())[protocol]
         host, port = (
-            endpoint(os.environ.get("FUSION_DOMAIN", ""), config["port"])
+            endpoint(direct_host(), config["port"])
             if point.automatic
             else endpoint(point.host, point.port)
         )
@@ -190,9 +196,8 @@ def download(request, user, device, protocol, point_id, states):
             text = amnezia(device, config, address)
             filename = f"fp{device.pk.hex[:7]}{point.pk.hex[:5]}.conf"
         else:
-            transport = request.POST.get("transport", "http2")
-            text = trust(user, config, address, transport)
-            filename = f"trusttunnel-{point.pk.hex[:8]}-{transport}.toml"
+            text = trust(user, config, address)
+            filename = f"trusttunnel-{point.pk.hex[:8]}.toml"
         if output != "file" and protocol == "trusttunnel":
             text = deeplink(text)
         if output == "qr":

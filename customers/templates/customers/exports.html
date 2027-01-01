@@ -7,7 +7,7 @@
 <p>{% translate "Download the file for your device and import it into AmneziaVPN." %}</p>
 {% else %}
 <a href="https://trusttunnel.org/" rel="noopener noreferrer" target="_blank">{% translate "Get the app" %} ↗</a>
-<p>{% translate "If websites do not load, try the other connection method and import again." %}</p>
+<p>{% translate "Choose Open in TrustTunnel to add this connection. Keep your link and file private." %}</p>
 {% endif %}
 {% for device in customer.devices.all %}
 {% if device.enabled %}
@@ -16,13 +16,6 @@
 <select name="point" aria-label="{% translate 'Connection' %} · {{ title }}">
 {% for point in points %}<option value="{{ point.pk }}"{% if point.preferred %} selected{% endif %}>{{ point.title }}{% if point.tunnel %} · {% translate "Iran" %}{% endif %}</option>{% endfor %}
 </select>
-{% if protocol == "trusttunnel" %}
-<label>{% translate "Connection method" %}
-<select name="transport" dir="ltr">
-<option value="http2">HTTP/2 · TCP</option>
-<option value="http3">HTTP/3 · UDP</option>
-</select></label>
-{% endif %}
 <input type="hidden" name="protocol" value="{{ protocol }}">
 {% if protocol == "trusttunnel" %}<button class="primary" name="format" value="link">{% translate "Open in TrustTunnel" %}</button>{% endif %}
 <button name="format" value="qr">{% translate "QR code" %}</button>
