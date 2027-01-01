@@ -524,6 +524,8 @@ def trusttunnel(config, folder, refresh=True):
         raise ValueError("No matching TrustTunnel release for this CPU.")
     release = "trusttunnel-v1.3.1-linux-" + arch
     binary = Path("/usr/local/lib/fusionpanel/trusttunnel_endpoint")
+    # The installer uses umask 077. The endpoint and web exporter run as separate users.
+    run("install", "-d", "-m", "0755", binary.parent)
     if refresh:
         install_endpoint(binary, release, digests[arch])
     exporter = binary.with_name("trusttunnel_client")
