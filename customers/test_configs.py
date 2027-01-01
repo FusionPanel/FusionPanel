@@ -51,7 +51,7 @@ class ConfigTests(TestCase):
                     "trusttunnel": {
                         "port": 4443,
                         "domain": "vpn.example.com",
-                        "template": 'hostname = "vpn.example.com"\naddresses = ["127.0.0.1:4443"]\nusername = "sample"\npassword = "sample"\nskip_verification = false\n',
+                        "template": 'hostname = "vpn.example.com"\nupstream_protocol = "http2"\naddresses = ["127.0.0.1:4443"]\nusername = "sample"\npassword = "sample"\nskip_verification = false\n',
                     },
                 }
             )
@@ -116,6 +116,13 @@ class ConfigTests(TestCase):
         self.assertEqual(result["addresses"], ["iran.example.com:443"])
         self.assertEqual(result["hostname"], "vpn.example.com")
         self.assertFalse(result["skip_verification"])
+        self.assertEqual(result["upstream_protocol"], "http2")
+        params = {"protocol": "trusttunnel", "point": route.pk, "transport": "http3"}
+        response = self.client.post(self.url, params, secure=True)
+        udp = tomllib.loads(response.content.decode())
+        self.assertEqual(udp, result | {"upstream_protocol": "http3"})
+        params["transport"] = "unknown"
+        self.assertEqual(self.client.post(self.url, params, secure=True).status_code, 400)
         self.assertEqual(result["password"], self.pw)
         self.assertEqual(snapshot({"trusttunnel": {}})["clients"], {"alex": self.pw})
         self.assertEqual(self.fetch(self.awg).status_code, 200)

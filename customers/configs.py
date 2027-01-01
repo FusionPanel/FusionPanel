@@ -100,11 +100,14 @@ PersistentKeepalive = 25
 """
 
 
-def trust(user, config, address):
+def trust(user, config, address, transport="http2"):
     # Use the installed endpoint's native export. Preserve TLS identity and trust anchor.
+    if transport not in ("http2", "http3"):
+        raise ValueError
     text = config["template"]
     fields = {
         "addresses": [address],
+        "upstream_protocol": transport,
         "username": user.username,
         "password": reveal(user.pk, user.tunnel_password),
     }
@@ -187,8 +190,9 @@ def download(request, user, device, protocol, point_id, states):
             text = amnezia(device, config, address)
             filename = f"fp{device.pk.hex[:7]}{point.pk.hex[:5]}.conf"
         else:
-            text = trust(user, config, address)
-            filename = f"trusttunnel-{point.pk.hex[:8]}.toml"
+            transport = request.POST.get("transport", "http2")
+            text = trust(user, config, address, transport)
+            filename = f"trusttunnel-{point.pk.hex[:8]}-{transport}.toml"
         if output != "file" and protocol == "trusttunnel":
             text = deeplink(text)
         if output == "qr":
