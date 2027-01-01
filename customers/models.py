@@ -74,6 +74,7 @@ class Plan(Policy):
 
 
 class Customer(Policy):
+    tunnel_password = models.TextField(default="", editable=False)
     vpn_password = models.CharField(max_length=128, default="", editable=False)
     password_version = models.UUIDField(default=uuid.uuid4, editable=False)
     username = models.CharField(
@@ -289,3 +290,10 @@ def download_options(transports):
         if routes:
             options[kind] = routes
     return options
+
+
+class Peer(Record):
+    device = models.OneToOneField(Device, on_delete=models.CASCADE, related_name="peer")
+    slot = models.PositiveIntegerField(unique=True)
+    public_key = models.CharField(max_length=44, unique=True)
+    private_key = models.TextField(editable=False)

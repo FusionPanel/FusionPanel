@@ -27,7 +27,7 @@ def rules(state):
     wan = state["uplink"]
     forwarding(wan)
     tunnels = state["tunnels"]
-    if not tunnels or not tunnels.keys() <= {"fpudp", "fptcp"} or wan in tunnels:
+    if not tunnels or not tunnels.keys() <= {"fpudp", "fptcp", "fpawg"} or wan in tunnels:
         raise ValueError("Invalid interfaces")
     result = [
         f"table inet {TABLE} {{",
@@ -81,7 +81,7 @@ def save(state):
 
 
 def update(dev, network):
-    if dev not in ("fpudp", "fptcp"):
+    if dev not in ("fpudp", "fptcp", "fpawg"):
         raise ValueError("Unexpected tunnel")
     path = RUN / "state"
     if path.exists():

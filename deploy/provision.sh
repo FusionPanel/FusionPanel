@@ -151,6 +151,16 @@ activate() {
             /etc/systemd/system/fusionpanel-openvpn@.{socket,service}
         systemctl daemon-reload
     fi
+    if [[ -f $1/deploy/fusionpanel-access.service ]]; then
+        install -m 0644 "$1/deploy/fusionpanel-access.service" /etc/systemd/system/
+        systemctl daemon-reload
+        systemctl enable fusionpanel-access
+        systemctl restart fusionpanel-access
+    elif [[ -f /etc/systemd/system/fusionpanel-access.service ]]; then
+        systemctl disable --now fusionpanel-access
+        rm -f /etc/systemd/system/fusionpanel-access.service
+        systemctl daemon-reload
+    fi
     systemctl enable fusionpanel
     systemctl restart fusionpanel
 }

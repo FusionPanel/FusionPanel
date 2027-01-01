@@ -1,0 +1,29 @@
+{% load i18n %}
+{% for protocol, title, points in exports %}
+<section>
+<h2>{{ title }}</h2>
+{% if protocol == "amneziawg" %}
+<a href="https://amnezia.org/downloads" rel="noopener noreferrer" target="_blank">{% translate "Get the app" %} ↗</a>
+<p>{% translate "Download the file for your device and import it into AmneziaVPN." %}</p>
+{% else %}
+<a href="https://trusttunnel.org/" rel="noopener noreferrer" target="_blank">{% translate "Get the app" %} ↗</a>
+<p>{% translate "On your phone, choose Open in TrustTunnel. Keep your link and file private." %}</p>
+{% endif %}
+{% for device in customer.devices.all %}
+{% if device.enabled %}
+<form class="record" method="post" action="{% url 'client-device' portal.link device.pk %}">{% csrf_token %}
+<bdi>{{ device.name }}</bdi>
+<select name="point" aria-label="{% translate 'Connection' %} · {{ title }}">
+{% for point in points %}<option value="{{ point.pk }}"{% if point.preferred %} selected{% endif %}>{{ point.title }}{% if point.tunnel %} · {% translate "Iran" %}{% endif %}</option>{% endfor %}
+</select>
+<input type="hidden" name="protocol" value="{{ protocol }}">
+{% if protocol == "trusttunnel" %}<button class="primary" name="format" value="link">{% translate "Open in TrustTunnel" %}</button>{% endif %}
+<button name="format" value="qr">{% translate "QR code" %}</button>
+<button name="format" value="file">{% translate "Download" %} · {% if protocol == "amneziawg" %}.conf{% else %}.toml{% endif %}</button>
+</form>
+{% else %}<p><bdi>{{ device.name }}</bdi> · {% translate "Disabled" %}</p>{% endif %}
+{% empty %}<p>{% translate "No devices yet." %}</p>{% endfor %}
+</section>
+{% endfor %}
+{% if active and customer.amneziawg and not awg_ready %}<p>AmneziaWG · {% translate "Downloads are unavailable. Contact your provider." %}</p>{% endif %}
+{% if active and customer.trusttunnel and not tt_ready %}<p>TrustTunnel · {% translate "Downloads are unavailable. Contact your provider." %}</p>{% endif %}

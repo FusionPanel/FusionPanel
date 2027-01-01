@@ -14,6 +14,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import tomllib
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -174,7 +175,7 @@ def port(label, default, transports):
 
 def wizard(name):
     print(paint(f"\n  ◆  Install {name}"))
-    print("     Enter 0 to cancel. Customer access remains closed in this release.")
+    print("     Enter 0 to cancel.")
     config = {"name": name, "listeners": []}
     if name == "TrustTunnel":
         domain = ask(
@@ -321,9 +322,9 @@ def openvpn_config(item, folder, servers):
         "remote-cert-tls client",
         "disable-dco",
         "script-security 2",
-        "up \"/usr/bin/python3 -I /opt/fusionpanel/current/deploy/ov_network.py\"",
-        "down \"/usr/bin/python3 -I /opt/fusionpanel/current/deploy/ov_network.py\"",
-        "push \"redirect-gateway def1\"",
+        'up "/usr/bin/python3 -I /opt/fusionpanel/current/deploy/ov_network.py"',
+        'down "/usr/bin/python3 -I /opt/fusionpanel/current/deploy/ov_network.py"',
+        'push "redirect-gateway def1"',
         f"management /run/fusionpanel-openvpn-{kind}.sock unix",
         "management-client",
         "management-client-auth",
@@ -413,7 +414,7 @@ def install_awg_tools():
             path = Path(tmp) / Path(suffix).name
             download(base + suffix, path, digest)
             paths.append(path)
-        apt("linux-headers-" + platform.release(), *paths)
+        apt("nftables", "linux-headers-" + platform.release(), *paths)
     run("modprobe", "amneziawg")
 
 
@@ -430,21 +431,55 @@ def amnezia(config, folder, refresh=True):
         f"MTU = {config['mtu']}\nPrivateKey = {key.read_text().strip()}\n"
     )
     text += "".join(f"{k} = {v}\n" for k, v in config["obfuscation"].items())
+    config["access_version"] = 1
+    hook = "/usr/bin/python3 -I /opt/fusionpanel/current/deploy/ov_network.py"
+    text += f"PostUp = env dev=fpawg script_type=up ifconfig_local={net[1]} ifconfig_netmask={net.netmask} {hook}\n"
+    text += f"PostDown = env dev=fpawg script_type=down {hook}\n"
     write(Path("/etc/amnezia/amneziawg/fpawg.conf"), text)
 
 
-def trust_config(port, directory):
+def trust_config(port, directory, metrics=1987):
     return f'''listen_address = "0.0.0.0:{port}"
 ipv6_available = false
 allow_private_network_connections = false
-credentials_file = "/run/fp-trusttunnel/credentials.toml"
-rules_file = "{directory}/rules.toml"
+credentials_file = "{directory}/credentials.toml"
+[metrics]
+address = "127.0.0.1:{metrics}"
+per_client_metrics = true
 [listen_protocols.http1]
 [listen_protocols.http2]
 [listen_protocols.quic]
 [forward_protocol]
 direct = {{}}
 '''
+
+
+def trust_template(binary, domain, chain, key, port):
+    # Bootstrap a native client template with disposable credentials. Never publish a server key.
+    with tempfile.TemporaryDirectory() as tmp:
+        folder = Path(tmp)
+        write(folder / "credentials.toml", '[[client]]\nusername="sample"\npassword="example"\n')
+        write(folder / "vpn.toml", trust_config(port, tmp))
+        write(
+            folder / "hosts.toml",
+            f'[[main_hosts]]\nhostname="{domain}"\ncert_chain_path="{chain}"\nprivate_key_path="{key}"\n',
+        )
+        raw = output(
+            binary,
+            folder / "vpn.toml",
+            folder / "hosts.toml",
+            "-c",
+            "sample",
+            "-a",
+            f"127.0.0.1:{port}",
+            "-f",
+            "toml",
+        )
+        text = raw[raw.index("hostname = ") :].replace("has_ipv6 = true", "has_ipv6 = false")
+        parsed = tomllib.loads(text)
+        if parsed["hostname"] != domain or parsed["skip_verification"] or "PRIVATE KEY" in text:
+            raise ValueError("Unsafe TrustTunnel client template")
+        return text
 
 
 def install_endpoint(binary, release, digest):
@@ -459,6 +494,26 @@ def install_endpoint(binary, release, digest):
         run("install", "-D", "-m", "0755", Path(tmp) / release / "trusttunnel_endpoint", binary)
 
 
+def install_client_exporter(arch, binary):
+    digests = {
+        "x86_64": "99e764bb2c080f7a60c441b51ad75fa7ec00e6c8a80afe36030af37201ba32f7",
+        "aarch64": "837ec64520d546cdf8e7a327614589f64dc6c4f30e408e3788de7bfaef05b52b",
+    }
+    release = "trusttunnel_client-v1.3.0-linux-" + arch
+    with tempfile.TemporaryDirectory() as tmp:
+        archive = Path(tmp) / "client.tar.gz"
+        download(
+            "https://github.com/TrustTunnel/TrustTunnelClient/releases/download/v1.3.0/"
+            + release
+            + ".tar.gz",
+            archive,
+            digests[arch],
+        )
+        member = release + "/trusttunnel_client"
+        run("tar", "-xzf", archive, "-C", tmp, "--no-same-owner", member)
+        run("install", "-D", "-m", "0755", Path(tmp) / member, binary)
+
+
 def trusttunnel(config, folder, refresh=True):
     arch = platform.machine()
     digests = {
@@ -471,6 +526,9 @@ def trusttunnel(config, folder, refresh=True):
     binary = Path("/usr/local/lib/fusionpanel/trusttunnel_endpoint")
     if refresh:
         install_endpoint(binary, release, digests[arch])
+    exporter = binary.with_name("trusttunnel_client")
+    if refresh or not exporter.exists():
+        install_client_exporter(arch, exporter)
     domain = config["domain"]
     chain, key = folder / "cert.pem", folder / "key.pem"
     if config["certificate"] == "Self-signed":
@@ -528,20 +586,21 @@ def trusttunnel(config, folder, refresh=True):
     ):
         raise ValueError("The certificate must match the TLS hostname.")
     data = "/run/credentials/fusionpanel-trusttunnel.service"
-    write(folder / "vpn.toml", trust_config(config["listeners"][0]["port"], data))
+    port = config["listeners"][0]["port"]
+    metrics = config.get("metrics_port", 1987)
+    while metrics == port or not available_port(metrics, ("tcp",)):
+        metrics = 20000 + secrets.randbelow(30000)
+    config.update(access_version=1, metrics_port=metrics)
+    write(folder / "client.toml", trust_template(binary, domain, chain, key, port))
+    write(folder / "vpn.toml", trust_config(port, data, metrics))
     write(
         folder / "hosts.toml",
         f'[[main_hosts]]\nhostname = "{domain}"\ncert_chain_path = "{data}/cert.pem"\nprivate_key_path = "{data}/key.pem"\n',
     )
-    write(
-        folder / "rules.toml",
-        '[[rule]]\ncidr="0.0.0.0/0"\naction="deny"\n[[rule]]\ncidr="::/0"\naction="deny"\n',
-    )
-    helper = binary.parent / "trust_bootstrap.py"
-    run("install", "-m", "0644", Path(__file__).with_name("trust_bootstrap.py"), helper)
     unit = f"""[Unit]
 Description=FusionPanel TrustTunnel
-After=network-online.target
+Wants=fusionpanel-access.service
+After=network-online.target fusionpanel-access.service
 [Service]
 DynamicUser=yes
 NoNewPrivileges=yes
@@ -553,11 +612,10 @@ LoadCredential=cert.pem:{chain}
 LoadCredential=key.pem:{key}
 LoadCredential=vpn.toml:{folder}/vpn.toml
 LoadCredential=hosts.toml:{folder}/hosts.toml
-LoadCredential=rules.toml:{folder}/rules.toml
+LoadCredential=credentials.toml:/run/fusionpanel-access/credentials.toml
 UMask=0077
 RuntimeDirectory=fp-trusttunnel
 RuntimeDirectoryMode=0700
-ExecStartPre=/usr/bin/python3 -I {helper}
 ExecStart={binary} {data}/vpn.toml {data}/hosts.toml
 Restart=on-failure
 [Install]
@@ -637,10 +695,7 @@ def install(config):
             )
         archive(config, folder)
         raise
-    if name == "OpenVPN":
-        print(paint("  ✓  OpenVPN is running. Add a customer in the panel.", 92))
-    else:
-        print(paint(f"  ✓  {name} is running. Customer connections are disabled.", 92))
+    print(paint(f"  ✓  {name} is running. Add a customer in the panel.", 92))
 
 
 def archive(config, folder):

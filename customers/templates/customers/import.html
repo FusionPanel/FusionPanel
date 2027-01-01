@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% load i18n %}
+{% block title %}TrustTunnel · FusionPanel{% endblock %}
+{% block content %}
+<section>
+<h1>TrustTunnel</h1>
+<p>{% translate "Keep this link private. It contains your VPN password." %}</p>
+<a class="primary" href="{{ link }}" rel="noreferrer">{% translate "Open in TrustTunnel" %}</a>
+<p>{% translate "If the app does not open, copy this link and add it in TrustTunnel." %}</p>
+<textarea dir="ltr" readonly rows="4" aria-label="TrustTunnel">{{ link }}</textarea>
+<p><a href="{% url 'client' portal.link %}">{% translate "My VPN" %}</a></p>
+</section>
+{% endblock %}

@@ -54,6 +54,10 @@ uninstall() {
 
 finish_uninstall() {
     local site=/etc/nginx/conf.d/fusionpanel.conf
+    if [[ -f /etc/systemd/system/fusionpanel-access.service ]]; then
+        systemctl disable --now --quiet fusionpanel-access
+        rm -f /etc/systemd/system/fusionpanel-access.service
+    fi
     python3 -I "$helpers/protocols.py" remove-managed
     local nginx_scope=shared
     if default_nginx_only; then
@@ -82,7 +86,7 @@ finish_uninstall() {
     systemctl daemon-reload
     python3 -I "$helpers/ownership.py" cleanup "$nginx_scope"
     rm -rf --one-file-system -- /opt/fusionpanel /etc/fusionpanel /var/log/fusionpanel
-    rm -f -- /usr/local/lib/fusionpanel/{trusttunnel_endpoint,trust_bootstrap.py}
+    rm -f -- /usr/local/lib/fusionpanel/{trusttunnel_endpoint,trusttunnel_client,trust_bootstrap.py}
     rm -f -- /usr/local/bin/fusionpanel "$pending"
     rm -rf --one-file-system -- /var/lib/fusionpanel/acme
     rmdir /usr/local/lib/fusionpanel /var/lib/fusionpanel \

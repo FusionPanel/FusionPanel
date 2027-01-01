@@ -9,7 +9,6 @@
 {% for service in services %}
 <section>
 <h2 dir="ltr">{{ service.list.0.get_endpoint_display }}</h2>
-{% if service.grouper == 'amneziawg' or service.grouper == 'trusttunnel' %}<p>{% translate "You can save addresses now. Downloads for this service are not available yet." %}</p>{% endif %}
 {% for route in service.list %}
 <div class="record">
 <div><bdi>{{ route.title }}</bdi>

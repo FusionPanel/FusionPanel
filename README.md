@@ -81,8 +81,40 @@ OpenVPN TCP port 1194 on Kharej, enter `iran.example.com` and `443`.
 
 Both the panel and customer page use these settings for new OpenVPN files.
 Existing files keep their original address. **Revoke all files** invalidates all
-files for that device. Hiding a download does not close the server port.
-AmneziaWG and TrustTunnel addresses can be saved ahead of customer export support.
+OpenVPN files for that device. Hiding a download does not close the server port.
+The customer page also uses these connections for AmneziaWG and TrustTunnel.
+For TrustTunnel, the public destination can differ from the TLS hostname.
+
+### Connect with AmneziaWG or TrustTunnel
+
+1. Run `fusionpanel` and install the service. On an older installation update
+   FusionPanel first, then choose **Update to supported build** for each service.
+2. Enable the protocol for the customer and add a device. For TrustTunnel,
+   set the VPN password after enabling the protocol, including on upgrades.
+   The same VPN password works with OpenVPN. The page login stays separate.
+3. Open the customer's personal link and sign in. Choose a connection.
+   For AmneziaWG, import the device's .conf file in AmneziaVPN or use its QR
+   code with a compatible scanner. Allow a few seconds for the first connection.
+   For TrustTunnel, use **Open in TrustTunnel** or scan the QR code. The TOML
+   download is an endpoint file for the official client's setup wizard.
+
+Treat files, import links and QR codes like passwords. Each AmneziaWG device
+gets one key pair and IPv4 address across connections. Disable the device to
+remove the peer. TrustTunnel authenticates the account across all its devices.
+Disabling one device stops downloads for it. To invalidate previously shared
+TrustTunnel files, change the VPN password or disable TrustTunnel for the account.
+Changing the TrustTunnel credential list restarts the endpoint, briefly
+interrupting other TrustTunnel users.
+
+The local access service checks usage, expiration and eligibility every five
+seconds plus processing time. Enforcement is sampled. Traffic between samples
+can be lost during restarts. TrustTunnel statistics are per account. The
+simultaneous connection limit is currently enforced only by OpenVPN.
+AmneziaWG private keys and recoverable TrustTunnel passwords are encrypted
+in the database using a key derived from the separately stored panel secret.
+Keep that secret with protected backups. Losing it prevents decryption.
+TrustTunnel reads its active credentials from protected runtime storage.
+Its per-user metrics listen on loopback. Restrict access to local accounts.
 
 ### Test an OpenVPN connection
 
@@ -106,9 +138,8 @@ This path targets an Ubuntu server with an unfiltered IPv4 uplink.
 The up/down hook manages its own nftables table, blocks access to the VPN
 host and private IPv4 networks, and enables forwarding on the tunnel and
 selected uplink. Existing host or provider firewalls can still block the
-listener or forwarding. IPv6 traffic is outside this IPv4 tunnel. Automatic relay setup,
-automatic certificate renewal for VPN devices, AmneziaWG peers and
-TrustTunnel customer credentials are pending. Test before selling access.
+listener or forwarding. IPv6 traffic is outside this IPv4 tunnel. Automatic relay setup
+and automatic certificate renewal for VPN devices are pending. Test before selling access.
 
 Target Ubuntu 26.04 x86_64 with systemd and sudo. AmneziaWG installs pinned
 Ubuntu packages from the Amnezia PPA and needs a working DKMS build and
@@ -180,7 +211,7 @@ apply a plan or select individual protocols. Open a customer to add
 devices, change account settings, extend validity or reset traffic.
 OpenVPN checks the device certificate and hashed VPN password through a
 separate local monitor. Only a socket-activated signer reads the CA key
-during profile issuance. The panel does not store client private keys.
+during profile issuance. The panel does not store OpenVPN client private keys.
 
 Applying a plan copies its settings. Later edits to the plan leave existing
 customers unchanged. A blank quota or connection limit means unlimited.
@@ -232,7 +263,7 @@ OpenVPN downloads require an eligible account, an enabled device and a
 configured VPN password. Each device can have a separate file for each connection.
 The portal lists running transports, links to official apps and explains how
 to import the file. Scan a device QR code with a phone camera to open the
-protected page. The code contains a link and device anchor only. It does
+protected page. The OpenVPN page code contains a link and device anchor only. It does
 not contain a password, profile or private key. Expired customers can still
 check their account. No profile is issued while access is paused.
 
@@ -322,5 +353,5 @@ and [DRF compatibility](https://www.django-rest-framework.org/#requirements).
   counter lifetimes and active revocation latency with two real clients.
   Selective disconnect and disruption to other users remain unverified.
 
-No VPN runtime tests have been performed. Require denial on failed auth
+Isolated tests used the upstream AmneziaWG Go implementation with virtual test devices and the official TrustTunnel Linux client and endpoint. Require denial on failed auth
 dependencies and measure existing session enforcement during outages.

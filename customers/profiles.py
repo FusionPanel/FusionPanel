@@ -13,6 +13,7 @@ from django.views.decorators.http import require_POST
 from vpn.addresses import advertise_openvpn
 from vpn.status import peer_uid, receive
 
+from .configs import seal
 from .models import AccessPoint, Customer, DeviceProfile
 from .services import log
 from .views import detail, operator
@@ -53,8 +54,9 @@ def password(request, pk):
     if secret != request.POST.get("confirm"):
         return detail(request, customer, error=_("Passwords do not match."))
     customer.vpn_password = make_password(secret)
+    customer.tunnel_password = seal(customer.pk, secret) if customer.trusttunnel else ""
     customer.password_version = uuid.uuid4()
-    customer.save(update_fields=["vpn_password", "password_version"])
+    customer.save(update_fields=["vpn_password", "password_version", "tunnel_password"])
     log(request.user, customer, "set_password")
     return redirect("customer", pk=pk)
 

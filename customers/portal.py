@@ -21,6 +21,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 
 from vpn.status import State, snapshot
 
+from . import configs
 from .access import address, initial_password, set_master
 from .models import GIB, Customer, Portal, download_options
 from .profiles import download
@@ -57,7 +58,8 @@ def screen(request, portal, authenticated, error=None, status=200):
         used = user.uploaded + user.downloaded
         quota = user.quota_gib * GIB if user.quota_gib else None
         active = user.state in ("enabled", "waiting")
-        states = (snapshot() or {}) if active and user.openvpn and user.vpn_password else {}
+        states = (snapshot() or {}) if active else {}
+        exports = configs.available(user, states)
         context.update(
             customer=user,
             traffic=weekly(user),
@@ -65,8 +67,17 @@ def screen(request, portal, authenticated, error=None, status=200):
             quota=quota,
             remaining=max(0, quota - used) if quota else None,
             active=active,
+            exports=exports,
+            awg_ready=any(row[0] == "amneziawg" for row in exports),
+            tt_ready=any(row[0] == "trusttunnel" for row in exports),
             transports=download_options(
-                [kind for kind in ("udp", "tcp") if states.get("openvpn_" + kind) == State.RUNNING]
+                [
+                    kind
+                    for kind in ("udp", "tcp")
+                    if user.openvpn
+                    and user.vpn_password
+                    and states.get("openvpn_" + kind) == State.RUNNING
+                ]
             ),
         )
     response = render(request, "customers/portal.html", context, status=status)
@@ -151,7 +162,12 @@ def device(request, link, device_id):
     if not authorized(SessionStore(request.COOKIES.get(COOKIE)), portal):
         return redirect("client", link=link)
     item = get_object_or_404(user.devices.select_for_update(), pk=device_id)
-    result = download(user, item, request.POST.get("transport"), None, request.POST.get("point"))
+    if protocol := request.POST.get("protocol"):
+        result = configs.download(
+            request, user, item, protocol, request.POST.get("point"), snapshot() or {}
+        )
+    else:
+        result = download(user, item, request.POST.get("transport"), None, request.POST.get("point"))
     if isinstance(result, str):
         return screen(request, portal, True, result, 400)
     return result

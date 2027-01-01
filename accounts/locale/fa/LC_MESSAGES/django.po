@@ -512,3 +512,27 @@ msgstr "باطل کردن همه فایل‌ها"
 
 msgid "This connection is unavailable. Please choose another."
 msgstr "این اتصال در دسترس نیست. اتصال دیگری را انتخاب کنید."
+
+msgid "Get the app"
+msgstr "دریافت برنامه"
+
+msgid "Download the file for your device and import it into AmneziaVPN."
+msgstr "فایل دستگاه خود را دانلود و در برنامه AmneziaVPN وارد کنید."
+
+msgid "On your phone, choose Open in TrustTunnel. Keep your link and file private."
+msgstr "روی گوشی، «باز کردن در TrustTunnel» را انتخاب کنید. لینک و فایل خود را در اختیار دیگران نگذارید."
+
+msgid "Open in TrustTunnel"
+msgstr "باز کردن در TrustTunnel"
+
+msgid "QR code"
+msgstr "کد QR"
+
+msgid "Keep this link private. It contains your VPN password."
+msgstr "این لینک شامل رمز عبور VPN شماست. آن را در اختیار دیگران نگذارید."
+
+msgid "If the app does not open, copy this link and add it in TrustTunnel."
+msgstr "اگر برنامه باز نشد، این لینک را کپی کنید و در TrustTunnel اضافه کنید."
+
+msgid "Set the VPN password to enable TrustTunnel downloads."
+msgstr "برای فعال کردن دانلود فایل TrustTunnel، رمز عبور VPN را تنظیم کنید."

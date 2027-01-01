@@ -32,6 +32,7 @@
 <dt>{% translate "VPN username" %}</dt><dd dir="ltr">{{ customer.username }}</dd>
 </dl>
 </section>
+{% include "customers/exports.html" %}
 {% if customer.openvpn %}
 <section>
 <h2>{% translate "Connect with OpenVPN" %}</h2>

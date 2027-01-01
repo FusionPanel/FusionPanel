@@ -31,8 +31,9 @@
 {% translate "Are you sure?" %}<button name="action" value="reset">{% translate "Yes" %}</button></form></details>
 </section>
 <section>
-{% if customer.openvpn %}
+{% if customer.openvpn or customer.trusttunnel %}
 <h2>{% translate "VPN password" %}</h2>
+{% if customer.trusttunnel and not customer.tunnel_password %}<p>{% translate "Set the VPN password to enable TrustTunnel downloads." %}</p>{% endif %}
 <p>{% translate "Use this password with your VPN username on all devices." %}</p>
 {% if customer.vpn_password %}<small>✓ {% translate "VPN password saved" %}</small>{% endif %}
 <details{% if not customer.vpn_password %} open{% endif %}><summary>{% if customer.vpn_password %}{% translate "Change password" %}{% else %}{% translate "Set password" %}{% endif %}</summary>

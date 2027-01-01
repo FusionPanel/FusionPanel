@@ -1,0 +1,26 @@
+[Unit]
+Description=FusionPanel device access and usage
+After=postgresql.service
+Wants=postgresql.service
+
+[Service]
+WorkingDirectory=/opt/fusionpanel/current
+EnvironmentFile=/etc/fusionpanel/panel.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PGCONNECT_TIMEOUT=3
+RuntimeDirectory=fusionpanel-access
+RuntimeDirectoryPreserve=restart
+RuntimeDirectoryMode=0755
+UMask=0077
+ExecStartPre=/usr/bin/python3 -I deploy/access.py init
+ExecStart=/usr/bin/python3 -I deploy/access.py
+Restart=always
+RestartSec=2
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+RestrictAddressFamilies=AF_UNIX AF_NETLINK AF_INET
+
+[Install]
+WantedBy=multi-user.target
